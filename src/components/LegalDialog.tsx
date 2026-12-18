@@ -132,7 +132,7 @@ function Privacy() {
           app opens, even if you never connect. This does not happen inside Discord.
         </li>
         <li>
-          <strong>Cloudflare Pages</strong> hosts the app and, like any web host,
+          <strong>Cloudflare</strong> hosts the app and, like any web host,
           may log requests such as your IP address (see{' '}
           <A href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</A>
           ).
