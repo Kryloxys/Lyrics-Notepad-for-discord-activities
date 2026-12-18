@@ -1,0 +1,6 @@
+{
+  "name": "Rhyme Book",
+  "description": "Asynchronous phonetic rhyme highlighting lyric editor powered by Monaco Editor and the CMU Pronouncing Dictionary.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
