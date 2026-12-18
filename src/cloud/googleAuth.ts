@@ -3,6 +3,8 @@
  * model (browser-only OAuth: no backend, no client secret).
  */
 
+import { IN_DISCORD } from '../discord/launch';
+
 export const DRIVE_APPDATA_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const GIS_SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
 
@@ -40,7 +42,9 @@ export interface AccessToken {
   expiresAt: number;
 }
 
+/** Null hides the sync feature, as in Discord, whose sandbox blocks Google sign-in. */
 export function getGoogleClientId(): string | null {
+  if (IN_DISCORD) return null;
   const id = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
   return id ? id : null;
 }

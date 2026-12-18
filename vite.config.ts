@@ -36,6 +36,8 @@ export default defineConfig(() => {
       },
     },
     server: {
+      // Lets a cloudflared tunnel reach the dev server, to test inside Discord.
+      allowedHosts: ['.trycloudflare.com'],
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

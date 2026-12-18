@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Check,
+  Copy,
   Cloud,
   LogOut,
   RefreshCw,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { SavedWriting } from '../phonetics/storage';
 import type { DriveSyncState } from '../cloud/useDriveSync';
+import { IN_DISCORD } from '../discord/launch';
 import { describeSyncStatus } from './CloudSyncButton';
 
 interface SavedWritingsModalProps {
@@ -30,7 +32,8 @@ interface SavedWritingsModalProps {
   onOpenWriting: (writing: SavedWriting) => void;
   onRenameWriting: (id: string, title: string) => void;
   onDeleteWriting: (id: string) => void;
-  onExportWritingJson: (writing: SavedWriting) => void;
+  /** Resolves to true when the export was copied instead of downloaded. */
+  onExportWritingJson: (writing: SavedWriting) => Promise<boolean>;
   onExportCurrentHtml: () => void;
   onImportJson: (rawJson: string) => boolean;
   cloudSync: DriveSyncState;
@@ -62,7 +65,13 @@ export function SavedWritingsModal({
   );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
+  const [copiedExportId, setCopiedExportId] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const handleExportJson = async (item: SavedWriting) => {
+    if (!(await onExportWritingJson(item))) return;
+    setCopiedExportId(item.id);
+    window.setTimeout(() => setCopiedExportId(null), 1600);
+  };
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -216,15 +225,17 @@ export function SavedWritingsModal({
                   Save Writing
                 </button>
               )}
-              <button
-                type="button"
-                onClick={onExportCurrentHtml}
-                title="Download current writing as a styled HTML page with highlights"
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1E2430] cursor-pointer whitespace-nowrap"
-              >
-                <FileCode2 className="w-3.5 h-3.5" aria-hidden="true" />
-                Export HTML
-              </button>
+              {!IN_DISCORD && (
+                <button
+                  type="button"
+                  onClick={onExportCurrentHtml}
+                  title="Download current writing as a styled HTML page with highlights"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1E2430] cursor-pointer whitespace-nowrap"
+                >
+                  <FileCode2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Export HTML
+                </button>
+              )}
             </div>
           </div>
         </form>
@@ -408,12 +419,22 @@ export function SavedWritingsModal({
 
                       <button
                         type="button"
-                        onClick={() => onExportWritingJson(item)}
-                        aria-label={`Export ${item.title} as JSON`}
-                        title="Export portable file with highlights"
+                        onClick={() => handleExportJson(item)}
+                        aria-label={`${IN_DISCORD ? 'Copy' : 'Export'} ${item.title} as JSON`}
+                        title={
+                          IN_DISCORD
+                            ? 'Copy as JSON, with highlights, to paste into a .json file'
+                            : 'Export portable file with highlights'
+                        }
                         className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#1E2430] cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                        {copiedExportId === item.id ? (
+                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        ) : IN_DISCORD ? (
+                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        ) : (
+                          <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                        )}
                       </button>
 
                       <button

@@ -8,6 +8,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { copyText } from '../platform/clipboard';
 import { ScrollArea } from './ScrollArea';
 import {
   ChipSelect,
@@ -121,13 +122,9 @@ export function RhymeInspector({
   }, [searchResults, rhymeSettings.groupBy]);
 
   const handleCopyWord = async (word: string) => {
-    try {
-      await navigator.clipboard.writeText(word);
-      setCopiedWord(word);
-      window.setTimeout(() => setCopiedWord(null), 1400);
-    } catch {
-      // Clipboard might be unavailable in headless browser; insert fallback is primary
-    }
+    if (!(await copyText(word))) return;
+    setCopiedWord(word);
+    window.setTimeout(() => setCopiedWord(null), 1400);
   };
 
   const handleLookupWord = (word: string) => {

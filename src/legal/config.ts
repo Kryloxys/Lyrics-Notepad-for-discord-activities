@@ -10,7 +10,7 @@ export function getTipUrl(): string | null {
   }
 }
 
-export const LEGAL_EFFECTIVE_DATE = '6 December 2026';
+export const LEGAL_EFFECTIVE_DATE = '18 December 2026';
 export const CONTACT_URL = 'https://github.com/Kryloxys/Lyrics-Notepad-for-discord-activities/issues';
 export const SOURCE_URL = 'https://github.com/Kryloxys/Lyrics-Notepad-for-discord-activities';
 

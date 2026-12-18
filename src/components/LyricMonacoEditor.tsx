@@ -658,7 +658,7 @@ export const LyricMonacoEditor = forwardRef<
         }}
         onMount={handleMount}
         options={{
-          fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, monospace',
+          fontFamily: '"JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace',
           fontSize,
           lineHeight: Math.round(fontSize * 1.87),
           padding: { top: 20, bottom: 24 },

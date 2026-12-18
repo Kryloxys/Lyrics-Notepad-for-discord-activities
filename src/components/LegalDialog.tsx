@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { IN_DISCORD } from '../discord/launch';
 import notices from '../legal/third-party-notices.txt?raw';
 import {
   CONTACT_URL,
@@ -119,22 +120,21 @@ function Privacy() {
       <H>Third parties that can see your connection</H>
       <UL>
         <li>
-          <strong>Google Fonts</strong> serves the app’s typefaces. Your browser
-          requests them from Google, which receives your IP address and browser
-          details under{' '}
-          <A href="https://policies.google.com/privacy">Google’s privacy policy</A>.
+          <strong>Discord.</strong> If you open Rhyme Book as a Discord Activity,
+          it loads through Discord’s servers, and Discord knows you are using it
+          (see <A href="https://discord.com/privacy">Discord’s privacy policy</A>).
+          Rhyme Book does not ask Discord for your profile or messages and does
+          not send it your lyrics. Google Drive sync is off inside Discord.
         </li>
         <li>
           <strong>Google sign-in script.</strong> Where Drive sync is enabled,
           Google’s sign-in library is loaded from accounts.google.com when the
-          app opens, even if you never connect.
+          app opens, even if you never connect. This does not happen inside Discord.
         </li>
         <li>
-          <strong>GitHub Pages</strong> hosts the app and, like any web host,
+          <strong>Cloudflare Pages</strong> hosts the app and, like any web host,
           may log requests such as your IP address (see{' '}
-          <A href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
-            GitHub’s privacy statement
-          </A>
+          <A href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</A>
           ).
         </li>
         <li>
@@ -247,17 +247,22 @@ function Licences() {
         </A>
         . It is free to use, including commercially, provided its copyright
         notice and disclaimer are kept with it. They are reproduced below,
-        together with the notices for the other software Rhyme Book includes. The
-        same text is available as{' '}
-        <a
-          className="text-amber-700 dark:text-amber-400 underline underline-offset-2"
-          href={`${import.meta.env.BASE_URL}third-party-notices.txt`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          third-party-notices.txt
-        </a>
-        .
+        together with the notices for the other software Rhyme Book includes.
+        {!IN_DISCORD && (
+          <>
+            {' '}
+            The same text is available as{' '}
+            <a
+              className="text-amber-700 dark:text-amber-400 underline underline-offset-2"
+              href={`${import.meta.env.BASE_URL}third-party-notices.txt`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              third-party-notices.txt
+            </a>
+            .
+          </>
+        )}
       </P>
       <pre
         className="mt-3 p-3 rounded-lg bg-slate-100 dark:bg-[#0B0D11] border border-slate-200 dark:border-[#1E2430] text-[11px] leading-relaxed whitespace-pre-wrap break-words font-mono text-slate-700 dark:text-slate-300"

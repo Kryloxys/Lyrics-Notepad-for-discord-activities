@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { BeatPlayerBar } from './components/BeatPlayerBar';
 import { FreestylePanel } from './components/FreestylePanel';
+import { copyText } from './platform/clipboard';
+import { IN_DISCORD } from './discord/launch';
 import { AppFooter } from './components/AppFooter';
 import { CloudSyncButton } from './components/CloudSyncButton';
 import { LegalDialog } from './components/LegalDialog';
@@ -566,13 +568,9 @@ export default function App() {
 
   const handleCopyLyrics = async () => {
     if (!lyrics.trim()) return;
-    try {
-      await navigator.clipboard.writeText(lyrics);
-      setCopiedLyrics(true);
-      window.setTimeout(() => setCopiedLyrics(false), 1600);
-    } catch {
-      // Ignore clipboard permission denials in restricted frames
-    }
+    if (!(await copyText(lyrics))) return;
+    setCopiedLyrics(true);
+    window.setTimeout(() => setCopiedLyrics(false), 1600);
   };
 
   const handleToggleFocusGroup = (groupId: string) => {
@@ -749,13 +747,17 @@ export default function App() {
     }
   };
 
-  const handleExportWritingJson = (writing: SavedWriting) => {
+  /** Resolves to true when the export was copied instead of downloaded. */
+  const handleExportWritingJson = async (writing: SavedWriting): Promise<boolean> => {
     const content = serializeWritingExport(writing);
+    // File downloads are not dependable inside Discord's frame
+    if (IN_DISCORD) return copyText(content);
     downloadTextFile(
       `${slugifyFilename(writing.title)}.cadence.json`,
       content,
       'application/json'
     );
+    return false;
   };
 
   const handleExportCurrentHtml = () => {
@@ -810,7 +812,7 @@ export default function App() {
   );
 
   return (
-    <div className="flex flex-col h-screen bg-slate-50 text-slate-900 dark:bg-[#0B0D11] dark:text-slate-100">
+    <div className="flex flex-col h-full bg-slate-50 text-slate-900 dark:bg-[#0B0D11] dark:text-slate-100">
       {/* Top Bar: 3-zone contract */}
       <header className="flex items-center justify-between gap-2 sm:gap-4 lg:gap-8 px-3 sm:px-4 lg:px-6 py-3.5 bg-white dark:bg-[#0F1218] border-b border-slate-200 dark:border-[#1E2430] shrink-0">
         <div className="flex items-center gap-3 min-w-0">
