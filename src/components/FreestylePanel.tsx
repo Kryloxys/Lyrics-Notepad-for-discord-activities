@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Copy, Dices, Pause, Play, Shuffle, Sparkles } from 'lucide-react';
+import { copyText } from '../platform/clipboard';
 import {
   DROP_INTERVAL_OPTIONS,
   WORD_COUNT_OPTIONS,
@@ -96,13 +97,9 @@ export function FreestylePanel() {
   }, [timedDrops, settings.dropSeconds, dropKey, newWords]);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(formatPrompt(topic, words));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Clipboard blocked: nothing else to do
-    }
+    if (!(await copyText(formatPrompt(topic, words)))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   };
 
   if (!open) {

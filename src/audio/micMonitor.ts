@@ -33,6 +33,14 @@ export function describeMicError(err: unknown): string {
   return 'Could not start the microphone.';
 }
 
+/** False when an embedding page (such as Discord) does not let this frame use the mic. */
+export function isMicAllowedByPage(): boolean {
+  const policy = (
+    document as Document & { featurePolicy?: { allowsFeature(name: string): boolean } }
+  ).featurePolicy;
+  return policy?.allowsFeature('microphone') ?? true;
+}
+
 export function useMicMonitor() {
   const [status, setStatus] = useState<MonitorStatus>('off');
   const [error, setError] = useState<string | null>(null);

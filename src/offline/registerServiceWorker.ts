@@ -1,3 +1,5 @@
+import { IN_DISCORD } from '../discord/launch';
+
 /**
  * Registers the build-generated service worker (see vite/offlinePlugin.ts) so
  * the app shell loads without a network, and asks the browser to keep our
@@ -5,6 +7,8 @@
  */
 export function registerServiceWorker(): void {
   if (!import.meta.env.PROD) return;
+  // Discord needs a network anyway, and a cached shell could outlive a release.
+  if (IN_DISCORD) return;
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
 
   window.addEventListener('load', () => {

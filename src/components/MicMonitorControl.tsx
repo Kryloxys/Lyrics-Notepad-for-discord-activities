@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Headphones, Mic, MicOff } from 'lucide-react';
-import type { useMicMonitor } from '../audio/micMonitor';
+import { isMicAllowedByPage, type useMicMonitor } from '../audio/micMonitor';
 
 /**
  * Beat-bar control that turns live mic monitoring on and off. The monitor
@@ -27,6 +27,8 @@ export function MicMonitorControl({ monitor }: { monitor: ReturnType<typeof useM
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);
+
+  if (!isMicAllowedByPage()) return null;
 
   return (
     <div ref={wrapRef} className="relative shrink-0">
