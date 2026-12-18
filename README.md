@@ -29,8 +29,9 @@ The client ID is baked in at build time, so rebuild after changing it.
 
 ## Hosting
 
-Cloudflare Pages: build command `bun run build`, output directory `dist`, production
-branch `main`. If you host it elsewhere, update the host named in the privacy policy
+Cloudflare Workers builds and publishes every push to `main`: build command
+`bun run build`, deploy command `npx wrangler deploy`. `wrangler.jsonc` tells it to
+serve `dist/`. If you host it elsewhere, update the host named in the privacy policy
 (`src/components/LegalDialog.tsx`).
 
 ## What differs inside Discord

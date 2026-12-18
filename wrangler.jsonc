@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  // Cloudflare builds `main` with `bun run build`, then publishes dist/ as static files.
+  "name": "rhymers-notepad",
+  "compatibility_date": "2026-12-18",
+  "assets": { "directory": "./dist" },
+  "workers_dev": true,
+  "preview_urls": false
+}
