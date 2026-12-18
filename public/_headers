@@ -1,0 +1,10 @@
+# Security headers, applied by Cloudflare to every file.
+# - frame-ancestors lets only Discord (and this site) embed the app. Do not add
+#   X-Frame-Options: it would stop Discord from showing the Activity.
+# - Turning on Google Drive sync also needs https://accounts.google.com in script-src,
+#   connect-src and frame-src, and https://www.googleapis.com in connect-src.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://discord.com https://*.discord.com https://*.discordsays.com
+  Permissions-Policy: microphone=(self), camera=(), geolocation=(), payment=(), usb=()
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff

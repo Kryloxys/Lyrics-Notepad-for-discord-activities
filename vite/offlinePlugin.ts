@@ -45,6 +45,8 @@ function listFiles(dir: string, root = dir): string[] {
 
 function shouldPrecache(file: string, dictionaryFile: string): boolean {
   if (file === 'sw.js') return false;
+  // Hosting config: Cloudflare reads it but does not serve it.
+  if (file === '_headers') return false;
   if (file.endsWith('.map')) return false;
   // The dictionary is cached by the phonetic worker in its own cache.
   if (file === `assets/${dictionaryFile}`) return false;

@@ -9,8 +9,10 @@ const DICTIONARY_FILE = '__DICTIONARY_FILE__';
 const PRECACHE_FILES = __PRECACHE_MANIFEST__;
 
 const scopeUrl = new URL(self.registration.scope);
-const toUrl = (file) => new URL(file, scopeUrl).href;
-const INDEX_URL = toUrl('index.html');
+// Save the page under the folder address. Cloudflare redirects /index.html there,
+// and browsers refuse to open a saved redirect.
+const INDEX_URL = scopeUrl.href;
+const toUrl = (file) => (file === 'index.html' ? INDEX_URL : new URL(file, scopeUrl).href);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
