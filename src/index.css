@@ -1,0 +1,183 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+  }
+}
+
+/* Monaco Text Decoration Classes for Rhyme Families (12 curated hues) */
+.rhyme-dec-base {
+  border-radius: 5px;
+  padding: 2px 0;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+/* Dark theme decoration colors (Teal c0, Amber c1, ...) */
+.dark .rhyme-dec-c0 {
+  background-color: rgba(45, 212, 191, 0.3);
+  box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.3);
+  color: #ccfbf1 !important;
+}
+.dark .rhyme-dec-c1 {
+  background-color: rgba(217, 119, 6, 0.38);
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.38);
+  color: #fef3c7 !important;
+}
+.dark .rhyme-dec-c2 {
+  background-color: rgba(52, 211, 153, 0.28);
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.28);
+  color: #d1fae5 !important;
+}
+.dark .rhyme-dec-c3 {
+  background-color: rgba(251, 113, 133, 0.3);
+  box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.3);
+  color: #ffe4e6 !important;
+}
+.dark .rhyme-dec-c4 {
+  background-color: rgba(167, 139, 250, 0.3);
+  box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.3);
+  color: #ede9fe !important;
+}
+.dark .rhyme-dec-c5 {
+  background-color: rgba(251, 146, 60, 0.3);
+  box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.3);
+  color: #ffedd5 !important;
+}
+.dark .rhyme-dec-c6 {
+  background-color: rgba(56, 189, 248, 0.3);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3);
+  color: #e0f2fe !important;
+}
+.dark .rhyme-dec-c7 {
+  background-color: rgba(244, 114, 182, 0.28);
+  box-shadow: 0 0 0 2px rgba(244, 114, 182, 0.28);
+  color: #fce7f3 !important;
+}
+.dark .rhyme-dec-c8 {
+  background-color: rgba(163, 230, 53, 0.25);
+  box-shadow: 0 0 0 2px rgba(163, 230, 53, 0.25);
+  color: #ecfccb !important;
+}
+.dark .rhyme-dec-c9 {
+  background-color: rgba(129, 140, 248, 0.3);
+  box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.3);
+  color: #e0e7ff !important;
+}
+.dark .rhyme-dec-c10 {
+  background-color: rgba(248, 113, 113, 0.28);
+  box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.28);
+  color: #fee2e2 !important;
+}
+.dark .rhyme-dec-c11 {
+  background-color: rgba(34, 211, 238, 0.28);
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.28);
+  color: #cffafe !important;
+}
+
+/* Light theme decoration colors */
+.rhyme-dec-c0 {
+  background-color: rgba(20, 184, 166, 0.24);
+  box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.24);
+  color: #134e4a !important;
+}
+.rhyme-dec-c1 {
+  background-color: rgba(245, 158, 11, 0.26);
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.26);
+  color: #78350f !important;
+}
+.rhyme-dec-c2 {
+  background-color: rgba(16, 185, 129, 0.22);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
+  color: #064e3b !important;
+}
+.rhyme-dec-c3 {
+  background-color: rgba(244, 63, 94, 0.2);
+  box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.2);
+  color: #881337 !important;
+}
+.rhyme-dec-c4 {
+  background-color: rgba(139, 92, 246, 0.2);
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+  color: #4c1d95 !important;
+}
+.rhyme-dec-c5 {
+  background-color: rgba(249, 115, 22, 0.22);
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.22);
+  color: #7c2d12 !important;
+}
+.rhyme-dec-c6 {
+  background-color: rgba(14, 165, 233, 0.22);
+  box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.22);
+  color: #0c4a6e !important;
+}
+.rhyme-dec-c7 {
+  background-color: rgba(236, 72, 153, 0.2);
+  box-shadow: 0 0 0 2px rgba(236, 72, 153, 0.2);
+  color: #831843 !important;
+}
+.rhyme-dec-c8 {
+  background-color: rgba(132, 204, 22, 0.24);
+  box-shadow: 0 0 0 2px rgba(132, 204, 22, 0.24);
+  color: #365314 !important;
+}
+.rhyme-dec-c9 {
+  background-color: rgba(99, 102, 241, 0.2);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+  color: #312e81 !important;
+}
+.rhyme-dec-c10 {
+  background-color: rgba(239, 68, 68, 0.2);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+  color: #7f1d1d !important;
+}
+.rhyme-dec-c11 {
+  background-color: rgba(6, 182, 212, 0.22);
+  box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.22);
+  color: #164e63 !important;
+}
+
+.rhyme-dec-focused {
+  outline: 1.5px solid currentColor;
+  outline-offset: 2px;
+}
+
+.rhyme-dec-dimmed {
+  opacity: 0.25;
+}
+
+/* Inline end-of-line syllable count decoration inside Monaco */
+.cadence-line-syllables {
+  color: #64748b !important;
+  font-size: 12px !important;
+  font-style: normal !important;
+  padding-left: 18px;
+  letter-spacing: 0.02em;
+  user-select: none;
+  pointer-events: none;
+}
+
+.dark .cadence-line-syllables {
+  color: #64748b !important;
+}
+
+/* Section markers like [Verse 1], [Chorus] */
+.cadence-section-header {
+  font-weight: 600 !important;
+  color: #94a3b8 !important;
+  letter-spacing: 0.04em;
+}
+
+.dark .cadence-section-header {
+  color: #94a3b8 !important;
+}
