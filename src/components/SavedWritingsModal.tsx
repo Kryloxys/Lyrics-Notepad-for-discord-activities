@@ -30,6 +30,8 @@ interface SavedWritingsModalProps {
   onSaveAsNew: (title: string) => void;
   onUpdateActive: (title: string) => void;
   onOpenWriting: (writing: SavedWriting) => void;
+  /** False on the shared pad, where opening one would replace everyone's lyrics. */
+  canOpenWriting: boolean;
   onRenameWriting: (id: string, title: string) => void;
   onDeleteWriting: (id: string) => void;
   /** Resolves to true when the export was copied instead of downloaded. */
@@ -50,6 +52,7 @@ export function SavedWritingsModal({
   onSaveAsNew,
   onUpdateActive,
   onOpenWriting,
+  canOpenWriting,
   onRenameWriting,
   onDeleteWriting,
   onExportWritingJson,
@@ -222,7 +225,7 @@ export function SavedWritingsModal({
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 hover:opacity-90 cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  Save Writing
+                  {canOpenWriting ? 'Save Writing' : 'Save a copy'}
                 </button>
               )}
               {!IN_DISCORD && (
@@ -406,12 +409,14 @@ export function SavedWritingsModal({
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
+                        disabled={!canOpenWriting}
+                        title={canOpenWriting ? undefined : 'Go back to your own pad to open this'}
                         onClick={() => {
                           onOpenWriting(item);
                           onClose();
                         }}
                         aria-label={`Open ${item.title}`}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 hover:opacity-90 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 hover:opacity-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
                         Open

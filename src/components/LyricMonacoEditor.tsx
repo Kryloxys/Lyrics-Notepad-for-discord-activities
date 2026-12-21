@@ -3,11 +3,13 @@ import {
   useEffect,
   useImperativeHandle,
   useRef,
+  useState,
 } from 'react';
 import Editor, { loader, type OnMount } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor/editor/editor.api';
 import editorWorker from 'monaco-editor/editor/editor.worker?worker';
 import type { TargetHighlightInput } from '../phonetics/overrides';
+import type { SharedSession } from '../shared/useSharedPad';
 import type {
   HighlightSpan,
   LyricAnalysisResult,
@@ -34,6 +36,8 @@ export interface LyricMonacoHandle {
 interface LyricMonacoEditorProps {
   value: string;
   externalVersion: number;
+  /** When set, the editor shows and edits this shared text instead of `value`. */
+  shared?: SharedSession | null;
   onChange: (nextValue: string) => void;
   theme: 'dark' | 'light';
   analysis: LyricAnalysisResult | null;
@@ -103,6 +107,7 @@ export const LyricMonacoEditor = forwardRef<
   {
     value,
     externalVersion,
+    shared = null,
     onChange,
     theme,
     analysis,
@@ -131,6 +136,7 @@ export const LyricMonacoEditor = forwardRef<
     }>
   >([]);
   const isInternalShiftRef = useRef(false);
+  const [isMounted, setIsMounted] = useState(false);
 
   const analysisRef = useRef<LyricAnalysisResult | null>(analysis);
   const manualHighlightsRef = useRef<ManualHighlight[]>(manualHighlights);
@@ -332,6 +338,7 @@ export const LyricMonacoEditor = forwardRef<
     ensureCadenceThemes(monacoInstance);
     monacoInstance.editor.setTheme(theme === 'dark' ? 'cadence-dark' : 'cadence-light');
     editorRef.current = editor;
+    setIsMounted(true);
     decorationsRef.current = editor.createDecorationsCollection([]);
 
     const model = editor.getModel();
@@ -514,6 +521,14 @@ export const LyricMonacoEditor = forwardRef<
       syncSelectionState(editor, editor.getSelection());
     }
   }, [externalVersion]);
+
+  // Must come after the effect above: on leaving, the shared text has to be
+  // disconnected before the private lyrics are put back.
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!shared || !isMounted || !editor) return;
+    return shared.bindEditor(editor);
+  }, [shared, isMounted]);
 
   useEffect(() => {
     const editor = editorRef.current;
