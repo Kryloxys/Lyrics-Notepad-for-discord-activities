@@ -3,10 +3,9 @@ import { X } from 'lucide-react';
 import { IN_DISCORD } from '../discord/launch';
 import notices from '../legal/third-party-notices.txt?raw';
 import {
-  CONTACT_URL,
+  CONTACT_NAME,
   LEGAL_EFFECTIVE_DATE,
   LEGAL_PAGES,
-  SOURCE_URL,
   getTipUrl,
   type LegalPage,
 } from '../legal/config';
@@ -177,9 +176,7 @@ function Privacy() {
       <H>Changes and contact</H>
       <P>
         If this policy changes, the date above will change. Questions or
-        requests: <A href={CONTACT_URL}>open an issue on GitHub</A>. The source
-        code is public at <A href={SOURCE_URL}>github.com/Kryloxys/Lyrics-Notepad-for-discord-activities</A>{' '}
-        so you can check these statements.
+        requests: message {CONTACT_NAME} on Discord.
       </P>
     </>
   );
@@ -241,17 +238,16 @@ function Terms() {
         terms.
       </P>
 
-      <H>Open source and third-party software</H>
+      <H>Third-party software</H>
       <P>
-        Rhymer’s Notepad’s source is public at <A href={SOURCE_URL}>GitHub</A>. It includes
-        third-party software and data under their own licences; see the Licences
-        tab.
+        Rhymer’s Notepad includes third-party software and data under their own
+        licences; see the Licences tab.
       </P>
 
       <H>Changes and contact</H>
       <P>
         We may update these terms; continuing to use Rhymer’s Notepad means you accept the
-        updated version. Questions: <A href={CONTACT_URL}>open an issue on GitHub</A>.
+        updated version. Questions: message {CONTACT_NAME} on Discord.
       </P>
     </>
   );

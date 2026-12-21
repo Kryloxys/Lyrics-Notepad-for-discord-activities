@@ -47,7 +47,8 @@ function shouldPrecache(file: string, dictionaryFile: string): boolean {
   if (file === 'sw.js') return false;
   // Hosting config: Cloudflare reads it but does not serve it.
   if (file === '_headers') return false;
-  if (file.endsWith('.map')) return false;
+  // Source maps, and the promo video that the app never loads.
+  if (file.endsWith('.map') || file.endsWith('.mp4')) return false;
   // The dictionary is cached by the phonetic worker in its own cache.
   if (file === `assets/${dictionaryFile}`) return false;
   // AI Studio screenshots are not part of the app.

@@ -10,9 +10,9 @@ export function getTipUrl(): string | null {
   }
 }
 
-export const LEGAL_EFFECTIVE_DATE = '18 December 2026';
-export const CONTACT_URL = 'https://github.com/Kryloxys/Lyrics-Notepad-for-discord-activities/issues';
-export const SOURCE_URL = 'https://github.com/Kryloxys/Lyrics-Notepad-for-discord-activities';
+export const LEGAL_EFFECTIVE_DATE = '21 December 2026';
+/** Discord username people can message with privacy or terms questions. */
+export const CONTACT_NAME = 'KryloxianOfficial';
 
 export type LegalPage = 'privacy' | 'terms' | 'licences';
 

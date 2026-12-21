@@ -3,6 +3,9 @@
 Rhymer's Notepad, a lyric editor with rhyme highlighting, set up to run as a Discord
 Activity. The same build also works as a normal website.
 
+The promo video is `public/assets/rhymers-notepad-ad.mp4`. It is published with the app
+at `/assets/rhymers-notepad-ad.mp4`, but the app itself does not load it.
+
 ## Develop
 
 ```
