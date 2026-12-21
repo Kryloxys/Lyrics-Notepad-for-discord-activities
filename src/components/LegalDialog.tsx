@@ -58,8 +58,12 @@ function Privacy() {
       <UL>
         <li>There are no accounts, no analytics, no advertising and no tracking cookies.</li>
         <li>
-          Your lyrics stay on your device. The people who run Rhyme Book never
-          receive them.
+          Your lyrics stay on your device unless you turn on Drive sync or join a
+          shared pad.
+        </li>
+        <li>
+          If you join a shared pad in Discord, what is written there is passed to the
+          other people on it. Rhyme Book does not store it.
         </li>
         <li>
           If you turn on Google Drive sync, your saved writings are stored in
@@ -75,6 +79,17 @@ function Privacy() {
         stays on your device until you clear your browser data. Beat files you
         import for BPM and key detection are analysed in your browser and are
         never uploaded.
+      </P>
+
+      <H>Shared pad in Discord (optional)</H>
+      <P>
+        If you choose “Join shared pad”, the lyrics on that pad, your cursor position
+        and the guest name you use are sent through Discord and our relay provider,{' '}
+        <A href="https://supabase.com/privacy">Supabase</A>, to the other people on it.
+        They are not written to a Rhyme Book database, and the pad is gone once
+        everyone leaves, except for copies people save. Anyone in the Activity can
+        join, and so could someone who has its session ID, so do not use it for
+        secrets. The lyrics on your own pad are not sent.
       </P>
 
       <H>Google Drive sync (optional)</H>
@@ -123,8 +138,9 @@ function Privacy() {
           <strong>Discord.</strong> If you open Rhyme Book as a Discord Activity,
           it loads through Discord’s servers, and Discord knows you are using it
           (see <A href="https://discord.com/privacy">Discord’s privacy policy</A>).
-          Rhyme Book does not ask Discord for your profile or messages and does
-          not send it your lyrics. Google Drive sync is off inside Discord.
+          Rhyme Book does not ask Discord for your profile or messages. Lyrics
+          pass through Discord only if you join a shared pad. Google Drive sync is
+          off inside Discord.
         </li>
         <li>
           <strong>Google sign-in script.</strong> Where Drive sync is enabled,
@@ -136,6 +152,10 @@ function Privacy() {
           may log requests such as your IP address (see{' '}
           <A href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</A>
           ).
+        </li>
+        <li>
+          <strong>Supabase</strong> relays the shared pad while you are on it, and is not
+          contacted otherwise.
         </li>
         <li>
           <strong>Tip jar.</strong> If you choose to leave a tip, you go to an

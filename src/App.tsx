@@ -65,6 +65,8 @@ import {
 } from './cloud/library';
 import { useDriveSync } from './cloud/useDriveSync';
 import { useOnlineStatus } from './offline/useOnlineStatus';
+import { SharedPadBar } from './shared/SharedPadBar';
+import { useSharedPad } from './shared/useSharedPad';
 import type {
   HighlightSpan,
   ManualHighlight,
@@ -86,6 +88,17 @@ const HIGHLIGHT_SCOPES: Array<{ id: HighlightScope; label: string }> = [
   { id: 'line', label: 'Line' },
   { id: 'section', label: 'Section' },
 ];
+
+/** Everything on the private page, set aside while the shared pad is open. */
+interface PrivatePage {
+  lyrics: string;
+  mode: RhymeMode;
+  filterStopwords: boolean;
+  autoHighlightsEnabled: boolean;
+  manualHighlights: ManualHighlight[];
+  suppressedHighlights: HighlightSpan[];
+  activeSavedId: string | null;
+}
 
 const STORAGE_KEY_LYRICS = 'cadence.lyrics.v1';
 const STORAGE_KEY_THEME = 'cadence.theme.v1';
@@ -436,6 +449,50 @@ export default function App() {
     onMerged: applyCloudMerge,
   });
 
+  const privatePage: PrivatePage = {
+    lyrics,
+    mode,
+    filterStopwords,
+    autoHighlightsEnabled,
+    manualHighlights,
+    suppressedHighlights,
+    activeSavedId,
+  };
+  const privatePageRef = useRef(privatePage);
+  const setAsideRef = useRef<PrivatePage | null>(null);
+
+  const sharedPad = useSharedPad({
+    onEnter: (sharedLyrics) => {
+      setAsideRef.current = privatePageRef.current;
+      setActiveSavedId(null);
+      setFocusedGroupId(null);
+      setAutoHighlightsEnabled(true);
+      setManualHighlights([]);
+      setSuppressedHighlights([]);
+      setLyrics(sharedLyrics);
+      setLyricsVersion((v) => v + 1);
+    },
+    onExit: () => {
+      const page = setAsideRef.current;
+      setAsideRef.current = null;
+      if (!page) return;
+      // The open writing may have been deleted from the library in the meantime
+      const stillSaved = savedWritingsRef.current.some((w) => w.id === page.activeSavedId);
+      setActiveSavedId(stillSaved ? page.activeSavedId : null);
+      setFocusedGroupId(null);
+      setMode(page.mode);
+      setFilterStopwords(page.filterStopwords);
+      setAutoHighlightsEnabled(page.autoHighlightsEnabled);
+      setManualHighlights(page.manualHighlights);
+      setSuppressedHighlights(page.suppressedHighlights);
+      setLyrics(page.lyrics);
+      setLyricsVersion((v) => v + 1);
+    },
+  });
+  /** While true, nothing on screen may be saved over the private page. */
+  const isShared = sharedPad.session !== null;
+  if (!isShared) privatePageRef.current = privatePage;
+
   // Sync HTML .dark class and persist theme
   useEffect(() => {
     const root = document.documentElement;
@@ -453,6 +510,7 @@ export default function App() {
 
   // Persist user highlight overrides & auto-highlight flag
   useEffect(() => {
+    if (isShared) return;
     try {
       window.localStorage.setItem(
         STORAGE_KEY_MANUAL,
@@ -469,7 +527,7 @@ export default function App() {
     } catch {
       // Ignore storage errors
     }
-  }, [manualHighlights, suppressedHighlights, autoHighlightsEnabled]);
+  }, [isShared, manualHighlights, suppressedHighlights, autoHighlightsEnabled]);
 
   // Persist Saved Writings library & active ID
   useEffect(() => {
@@ -482,6 +540,7 @@ export default function App() {
         STORAGE_KEY_DELETED_WRITINGS,
         JSON.stringify(deletedWritings)
       );
+      if (isShared) return;
       if (activeSavedId) {
         window.localStorage.setItem(STORAGE_KEY_ACTIVE_SAVED_ID, activeSavedId);
       } else {
@@ -490,11 +549,11 @@ export default function App() {
     } catch {
       // Ignore storage errors
     }
-  }, [savedWritings, deletedWritings, activeSavedId]);
+  }, [isShared, savedWritings, deletedWritings, activeSavedId]);
 
   // Auto-sync live edits into the active saved writing when open
   useEffect(() => {
-    if (!activeSavedId) return;
+    if (isShared || !activeSavedId) return;
     setSavedWritings((prev) => {
       const current = prev.find((w) => w.id === activeSavedId);
       if (!current) return prev;
@@ -521,6 +580,7 @@ export default function App() {
       }).list;
     });
   }, [
+    isShared,
     activeSavedId,
     lyrics,
     mode,
@@ -533,12 +593,13 @@ export default function App() {
   // Trigger asynchronous phonetic analysis whenever lyrics or analysis parameters change
   useEffect(() => {
     analyze(lyrics, mode, filterStopwords);
+    if (isShared) return;
     try {
       window.localStorage.setItem(STORAGE_KEY_LYRICS, lyrics);
     } catch {
       // Ignore storage errors
     }
-  }, [lyrics, mode, filterStopwords, analyze]);
+  }, [isShared, lyrics, mode, filterStopwords, analyze]);
 
   // Clear focused rhyme family if it no longer exists in the updated analysis
   useEffect(() => {
@@ -552,6 +613,7 @@ export default function App() {
   }, [mergedAnalysis, focusedGroupId]);
 
   const handleNewPage = () => {
+    if (isShared) return;
     setActiveSavedId(null);
     setFocusedGroupId(null);
     setAutoHighlightsEnabled(true);
@@ -698,7 +760,8 @@ export default function App() {
       suppressedHighlights,
     });
     setSavedWritings(list);
-    setActiveSavedId(saved.id);
+    // A copy of the shared pad must not follow what others type next
+    if (!isShared) setActiveSavedId(saved.id);
     flashSavedIndicator();
   };
 
@@ -723,6 +786,7 @@ export default function App() {
   };
 
   const handleOpenWriting = (writing: SavedWriting) => {
+    if (isShared) return;
     setActiveSavedId(writing.id);
     setFocusedGroupId(null);
     setMode(writing.mode);
@@ -859,9 +923,10 @@ export default function App() {
           <button
             type="button"
             onClick={handleNewPage}
+            disabled={isShared}
             aria-label="New blank page"
-            title="New blank page"
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E2430] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            title={isShared ? 'Go back to your own pad to start a new page' : 'New blank page'}
+            className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E2430] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
             <span className="hidden sm:inline">New</span>
@@ -870,7 +935,7 @@ export default function App() {
           <button
             type="button"
             onClick={handleSaveButtonClick}
-            aria-label="Save writing"
+            aria-label={isShared ? 'Save a copy of the shared pad' : 'Save writing'}
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E2430] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {justSavedBanner ? (
@@ -881,7 +946,9 @@ export default function App() {
             ) : (
               <>
                 <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Save</span>
+                <span className={isShared ? '' : 'hidden sm:inline'}>
+                  {isShared ? 'Save a copy' : 'Save'}
+                </span>
               </>
             )}
           </button>
@@ -1094,6 +1161,7 @@ export default function App() {
           aria-label="Lyric Editor"
           className="h-full flex-1 min-w-0 min-h-0 overflow-hidden flex flex-col bg-white dark:bg-[#0F1218]"
         >
+          <SharedPadBar pad={sharedPad} />
           <BeatPlayerBar />
           <FreestylePanel />
 
@@ -1102,6 +1170,7 @@ export default function App() {
               ref={editorRef}
               value={lyrics}
               externalVersion={lyricsVersion}
+              shared={sharedPad.session}
               onChange={handleLyricsChange}
               theme={theme}
               analysis={mergedAnalysis}
@@ -1310,6 +1379,7 @@ export default function App() {
         onSaveAsNew={handleSaveAsNew}
         onUpdateActive={handleUpdateActive}
         onOpenWriting={handleOpenWriting}
+        canOpenWriting={!isShared}
         onRenameWriting={handleRenameWriting}
         onDeleteWriting={handleDeleteWriting}
         onExportWritingJson={handleExportWritingJson}
