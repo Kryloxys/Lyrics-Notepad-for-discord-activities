@@ -1,5 +1,5 @@
 {
-  "name": "Rhyme Book",
+  "name": "Rhymer's Notepad",
   "description": "Asynchronous phonetic rhyme highlighting lyric editor powered by Monaco Editor and the CMU Pronouncing Dictionary.",
   "requestFramePermissions": [],
   "majorCapabilities": []

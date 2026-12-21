@@ -112,7 +112,7 @@ export function SavedWritingsModal({
       const text = await file.text();
       const ok = onImportJson(text);
       if (!ok) {
-        setImportError('Invalid Rhyme Book writing file.');
+        setImportError('Invalid Rhymer’s Notepad writing file.');
       } else {
         setImportError(null);
       }

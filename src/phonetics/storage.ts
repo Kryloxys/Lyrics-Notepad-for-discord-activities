@@ -321,7 +321,7 @@ export function renderHighlightedHtml(
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${escapeHtml(title)} — Rhyme Book</title>
+<title>${escapeHtml(title)} — Rhymer’s Notepad</title>
 <style>
   body { margin: 0; padding: 40px 24px; background: #0f1218; color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   main { max-width: 780px; margin: 0 auto; }

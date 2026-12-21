@@ -1,6 +1,6 @@
-THIRD-PARTY NOTICES — Rhyme Book
+THIRD-PARTY NOTICES — Rhymer’s Notepad
 
-Rhyme Book includes the following third-party works. Their licences require the
+Rhymer’s Notepad includes the following third-party works. Their licences require the
 notices below to be kept with the software.
 
 

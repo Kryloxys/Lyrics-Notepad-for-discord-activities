@@ -50,7 +50,7 @@ function Privacy() {
   return (
     <>
       <P>
-        Rhyme Book is a lyric-writing tool that runs in your browser. This policy
+        Rhymer’s Notepad is a lyric-writing tool that runs in your browser. This policy
         explains what happens to your data. Effective {LEGAL_EFFECTIVE_DATE}.
       </P>
 
@@ -63,7 +63,7 @@ function Privacy() {
         </li>
         <li>
           If you join a shared pad in Discord, what is written there is passed to the
-          other people on it. Rhyme Book does not store it.
+          other people on it. Rhymer’s Notepad does not store it.
         </li>
         <li>
           If you turn on Google Drive sync, your saved writings are stored in
@@ -73,7 +73,7 @@ function Privacy() {
 
       <H>What is stored on your device</H>
       <P>
-        Rhyme Book keeps your current lyrics, saved writings, highlights, theme and
+        Rhymer’s Notepad keeps your current lyrics, saved writings, highlights, theme and
         sync settings in your browser’s local storage, and keeps the app files
         and the rhyme dictionary in the browser’s cache so it works offline. This
         stays on your device until you clear your browser data. Beat files you
@@ -86,7 +86,7 @@ function Privacy() {
         If you choose “Join shared pad”, the lyrics on that pad, your cursor position
         and the guest name you use are sent through Discord and our relay provider,{' '}
         <A href="https://supabase.com/privacy">Supabase</A>, to the other people on it.
-        They are not written to a Rhyme Book database, and the pad is gone once
+        They are not written to a Rhymer’s Notepad database, and the pad is gone once
         everyone leaves, except for copies people save. Anyone in the Activity can
         join, and so could someone who has its session ID, so do not use it for
         secrets. The lyrics on your own pad are not sent.
@@ -94,10 +94,10 @@ function Privacy() {
 
       <H>Google Drive sync (optional)</H>
       <P>
-        If you choose “Connect Google Drive”, Rhyme Book asks Google for access to
+        If you choose “Connect Google Drive”, Rhymer’s Notepad asks Google for access to
         the <strong>app data folder</strong> only (the{' '}
         <code>drive.appdata</code> scope). That is a hidden area of your Drive
-        that only Rhyme Book can use; Rhyme Book cannot see or change your other Drive
+        that only Rhymer’s Notepad can use; Rhymer’s Notepad cannot see or change your other Drive
         files.
       </P>
       <UL>
@@ -105,7 +105,7 @@ function Privacy() {
           Your saved writings are copied to one file, <code>cadence-library.json</code>,
           in that folder, and read back on your other devices. Data goes
           directly between your browser and Google; it does not pass through any
-          Rhyme Book server.
+          Rhymer’s Notepad server.
         </li>
         <li>
           Google’s access token is kept only for the current browser session
@@ -118,12 +118,12 @@ function Privacy() {
         <li>
           “Disconnect” stops syncing and revokes the token. The file stays in
           your Drive until you remove it: in your Google Account, open
-          Security → Third-party apps with account access → Rhyme Book → Delete
+          Security → Third-party apps with account access → Rhymer’s Notepad → Delete
           hidden app data.
         </li>
       </UL>
       <P>
-        Rhyme Book’s use of information received from Google APIs adheres to the{' '}
+        Rhymer’s Notepad’s use of information received from Google APIs adheres to the{' '}
         <A href="https://developers.google.com/terms/api-services-user-data-policy">
           Google API Services User Data Policy
         </A>
@@ -135,10 +135,10 @@ function Privacy() {
       <H>Third parties that can see your connection</H>
       <UL>
         <li>
-          <strong>Discord.</strong> If you open Rhyme Book as a Discord Activity,
+          <strong>Discord.</strong> If you open Rhymer’s Notepad as a Discord Activity,
           it loads through Discord’s servers, and Discord knows you are using it
           (see <A href="https://discord.com/privacy">Discord’s privacy policy</A>).
-          Rhyme Book does not ask Discord for your profile or messages. Lyrics
+          Rhymer’s Notepad does not ask Discord for your profile or messages. Lyrics
           pass through Discord only if you join a shared pad. Google Drive sync is
           off inside Discord.
         </li>
@@ -159,20 +159,20 @@ function Privacy() {
         </li>
         <li>
           <strong>Tip jar.</strong> If you choose to leave a tip, you go to an
-          external payment page that has its own privacy policy. Rhyme Book does not
+          external payment page that has its own privacy policy. Rhymer’s Notepad does not
           see your payment details.
         </li>
       </UL>
 
       <H>Your choices</H>
       <P>
-        You can export or delete any saved writing, clear all Rhyme Book data by
+        You can export or delete any saved writing, clear all Rhymer’s Notepad data by
         clearing your browser’s site data, disconnect Drive sync at any time, and
         remove the Drive file as described above.
       </P>
 
       <H>Children</H>
-      <P>Rhyme Book is not directed at children under 13 and does not knowingly collect their data.</P>
+      <P>Rhymer’s Notepad is not directed at children under 13 and does not knowingly collect their data.</P>
 
       <H>Changes and contact</H>
       <P>
@@ -190,13 +190,13 @@ function Terms() {
   return (
     <>
       <P>
-        These terms apply to your use of Rhyme Book, a free lyric-writing web app.
+        These terms apply to your use of Rhymer’s Notepad, a free lyric-writing web app.
         By using it you agree to them. Effective {LEGAL_EFFECTIVE_DATE}.
       </P>
 
       <H>Your writing is yours</H>
       <P>
-        You own everything you write. Rhyme Book claims no rights to your lyrics,
+        You own everything you write. Rhymer’s Notepad claims no rights to your lyrics,
         highlights or files, and does not use them for anything other than
         showing them back to you (and syncing them to your own Google Drive if
         you turn that on).
@@ -204,7 +204,7 @@ function Terms() {
 
       <H>Use it responsibly</H>
       <P>
-        Don’t use Rhyme Book to break the law, to attack or overload the service, or
+        Don’t use Rhymer’s Notepad to break the law, to attack or overload the service, or
         to try to access other people’s data. You are responsible for any Google
         account you connect.
       </P>
@@ -220,14 +220,14 @@ function Terms() {
 
       <H>No warranty</H>
       <P>
-        Rhyme Book is provided “as is” and “as available”, without warranties of any
+        Rhymer’s Notepad is provided “as is” and “as available”, without warranties of any
         kind, including fitness for a particular purpose and uninterrupted or
         error-free operation. It may change or stop at any time.
       </P>
 
       <H>Limit of liability</H>
       <P>
-        To the fullest extent permitted by law, the people who make Rhyme Book are
+        To the fullest extent permitted by law, the people who make Rhymer’s Notepad are
         not liable for lost data, lost profits or any indirect or consequential
         damages arising from your use of it. Nothing here limits rights you have
         under law that cannot be waived.
@@ -243,14 +243,14 @@ function Terms() {
 
       <H>Open source and third-party software</H>
       <P>
-        Rhyme Book’s source is public at <A href={SOURCE_URL}>GitHub</A>. It includes
+        Rhymer’s Notepad’s source is public at <A href={SOURCE_URL}>GitHub</A>. It includes
         third-party software and data under their own licences; see the Licences
         tab.
       </P>
 
       <H>Changes and contact</H>
       <P>
-        We may update these terms; continuing to use Rhyme Book means you accept the
+        We may update these terms; continuing to use Rhymer’s Notepad means you accept the
         updated version. Questions: <A href={CONTACT_URL}>open an issue on GitHub</A>.
       </P>
     </>
@@ -261,13 +261,13 @@ function Licences() {
   return (
     <>
       <P>
-        Rhyme Book’s rhyme detection is built on the{' '}
+        Rhymer’s Notepad’s rhyme detection is built on the{' '}
         <A href="https://github.com/cmusphinx/cmudict">
           Carnegie Mellon University Pronouncing Dictionary
         </A>
         . It is free to use, including commercially, provided its copyright
         notice and disclaimer are kept with it. They are reproduced below,
-        together with the notices for the other software Rhyme Book includes.
+        together with the notices for the other software Rhymer’s Notepad includes.
         {!IN_DISCORD && (
           <>
             {' '}

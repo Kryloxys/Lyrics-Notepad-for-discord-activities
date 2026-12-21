@@ -34,7 +34,7 @@ export function AppFooter({ onOpenLegal }: AppFooterProps) {
           target="_blank"
           rel="noopener noreferrer"
           data-testid="tip-jar-link"
-          title="Rhyme Book is free. If it helps your writing, you can leave a tip."
+          title="Rhymer’s Notepad is free. If it helps your writing, you can leave a tip."
           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium text-amber-700 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 transition-colors"
         >
           <Coffee className="w-3 h-3" aria-hidden="true" />

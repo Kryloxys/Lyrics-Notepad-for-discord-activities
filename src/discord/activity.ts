@@ -11,7 +11,7 @@ export async function startDiscordActivity(): Promise<void> {
 
   const clientId = import.meta.env.VITE_DISCORD_CLIENT_ID?.trim();
   if (!clientId) {
-    console.error('Rhyme Book: VITE_DISCORD_CLIENT_ID is not set, so Discord cannot connect.');
+    console.error('Rhymer’s Notepad: VITE_DISCORD_CLIENT_ID is not set, so Discord cannot connect.');
     return;
   }
 
@@ -22,7 +22,7 @@ export async function startDiscordActivity(): Promise<void> {
     await sdk.ready();
     openLinksThroughDiscord(sdk);
   } catch (err) {
-    console.error('Rhyme Book: could not connect to Discord', err);
+    console.error('Rhymer’s Notepad: could not connect to Discord', err);
   }
 }
 
@@ -34,7 +34,7 @@ function openLinksThroughDiscord(sdk: DiscordSDK): void {
     if (!link || !isExternalLink(link.href, window.location.origin)) return;
     event.preventDefault();
     sdk.commands.openExternalLink({ url: link.href }).catch((err) => {
-      console.warn('Rhyme Book: Discord did not open the link', err);
+      console.warn('Rhymer’s Notepad: Discord did not open the link', err);
     });
   });
 }

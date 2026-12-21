@@ -1,6 +1,6 @@
 {
-  "name": "Rhyme Book — Lyric Rhyme & Phonetic Studio",
-  "short_name": "Rhyme Book",
+  "name": "Rhymer's Notepad — Lyric Rhyme & Phonetic Studio",
+  "short_name": "Rhymer's Notepad",
   "description": "Lyric editor with phonetic rhyme highlighting that works offline.",
   "start_url": "./",
   "scope": "./",

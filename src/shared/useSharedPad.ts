@@ -69,7 +69,7 @@ export function useSharedPad(handlers: {
     };
     const fail = (err: unknown) => {
       if (stopped) return;
-      console.error('Rhyme Book: could not join the shared pad', err);
+      console.error('Rhymer’s Notepad: could not join the shared pad', err);
       stop();
       setStatus('failed');
     };

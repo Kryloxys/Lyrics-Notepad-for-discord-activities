@@ -886,9 +886,9 @@ export default function App() {
               e.preventDefault();
               editorRef.current?.focus();
             }}
-            className="font-display text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0"
+            className="font-display text-base leading-tight sm:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:whitespace-nowrap sm:shrink-0"
           >
-            Rhyme Book
+            Rhymer’s Notepad
           </a>
           {!isOnline && (
             <span

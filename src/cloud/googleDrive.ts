@@ -152,7 +152,7 @@ export async function syncLibraryWithDrive(
     if (!parsed) {
       // Never overwrite a file we cannot read; the user may need its contents.
       throw new Error(
-        'The Rhyme Book library in Google Drive is unreadable, so sync stopped to avoid overwriting it.'
+        'The Rhymer’s Notepad library in Google Drive is unreadable, so sync stopped to avoid overwriting it.'
       );
     }
     const combined = mergeLibraries(remote, parsed);

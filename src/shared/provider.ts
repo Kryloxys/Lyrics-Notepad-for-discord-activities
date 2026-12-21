@@ -146,7 +146,7 @@ export class SharedPadProvider {
     const text = update ? toBase64(update) : '';
     const parts = Math.max(1, Math.ceil(text.length / this.maxPartLength));
     if (parts > MAX_PARTS) {
-      console.warn('Rhyme Book: the shared pad is too large to send');
+      console.warn('Rhymer’s Notepad: the shared pad is too large to send');
       return;
     }
     const id = this.nextId++;
@@ -180,7 +180,7 @@ export class SharedPadProvider {
       if (message.t === 'sync') this.handleSync(message);
       else if (message.t === 'data') this.handleData(message);
     } catch (err) {
-      console.warn('Rhyme Book: ignored a damaged shared pad message', err);
+      console.warn('Rhymer’s Notepad: ignored a damaged shared pad message', err);
     }
   };
 

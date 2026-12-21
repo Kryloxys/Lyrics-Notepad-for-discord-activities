@@ -1,6 +1,6 @@
 # Lyrics-Notepad-for-discord-activities
 
-Rhyme Book, a lyric editor with rhyme highlighting, set up to run as a Discord
+Rhymer's Notepad, a lyric editor with rhyme highlighting, set up to run as a Discord
 Activity. The same build also works as a normal website.
 
 ## Develop
