@@ -13,7 +13,9 @@ import {
   Sun,
   Trash2,
   WifiOff,
+  SlidersHorizontal,
 } from 'lucide-react';
+import { useKeyboardOpen } from './hooks/useKeyboardOpen';
 import { BeatPlayerBar } from './components/BeatPlayerBar';
 import { FreestylePanel } from './components/FreestylePanel';
 import { copyText } from './platform/clipboard';
@@ -255,6 +257,9 @@ export default function App() {
     }
   });
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  // Phones only: rhyme modes, text size, beats and prompts are tucked away
+  const [areToolsOpen, setAreToolsOpen] = useState(false);
+  const keyboardHeight = useKeyboardOpen();
   const [editorFontSize, setEditorFontSize] = useState<number>(() => {
     try {
       const n = Number(window.localStorage.getItem(STORAGE_KEY_FONT_SIZE));
@@ -876,9 +881,14 @@ export default function App() {
   );
 
   return (
-    <div className="flex flex-col h-full bg-slate-50 text-slate-900 dark:bg-[#0B0D11] dark:text-slate-100">
+    <div
+      className={`app-shell flex flex-col h-full bg-slate-50 text-slate-900 dark:bg-[#0B0D11] dark:text-slate-100 ${
+        keyboardHeight !== null ? 'is-typing' : ''
+      } ${areToolsOpen ? 'tools-open' : ''}`}
+      style={keyboardHeight !== null ? { maxHeight: keyboardHeight } : undefined}
+    >
       {/* Top Bar: 3-zone contract */}
-      <header className="flex items-center justify-between gap-2 sm:gap-4 lg:gap-8 px-3 sm:px-4 lg:px-6 py-3.5 bg-white dark:bg-[#0F1218] border-b border-slate-200 dark:border-[#1E2430] shrink-0">
+      <header className="hide-while-typing flex items-center justify-between gap-2 sm:gap-4 lg:gap-8 px-3 sm:px-4 lg:px-6 py-2 sm:py-3.5 bg-white dark:bg-[#0F1218] border-b border-slate-200 dark:border-[#1E2430] shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <a
             href="#top"
@@ -946,7 +956,7 @@ export default function App() {
             ) : (
               <>
                 <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className={isShared ? '' : 'hidden sm:inline'}>
+                <span className="hidden sm:inline">
                   {isShared ? 'Save a copy' : 'Save'}
                 </span>
               </>
@@ -970,6 +980,7 @@ export default function App() {
             type="button"
             onClick={handleCopyLyrics}
             disabled={!lyrics.trim()}
+            aria-label="Copy lyrics"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 hover:opacity-90 disabled:opacity-40 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
           >
             {copiedLyrics ? (
@@ -981,15 +992,28 @@ export default function App() {
               <>
                 <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Copy Lyrics</span>
-                <span className="sm:hidden">Copy</span>
               </>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setAreToolsOpen((v) => !v)}
+            aria-expanded={areToolsOpen}
+            aria-label="Tools: rhyme modes, text size, beats and prompts"
+            className={`md:hidden inline-flex items-center px-2.5 py-2 rounded-lg border transition-colors shrink-0 cursor-pointer ${
+              areToolsOpen
+                ? 'border-amber-500 text-amber-600 dark:text-amber-400 bg-amber-500/10'
+                : 'border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
       </header>
 
       {/* Workspace Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 lg:gap-4 px-4 lg:px-6 py-2.5 bg-slate-100/70 dark:bg-[#12151C] border-b border-slate-200 dark:border-[#1E2430] shrink-0">
+      <div className="phone-tool hide-while-typing flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 lg:gap-4 px-4 lg:px-6 py-2.5 bg-slate-100/70 dark:bg-[#12151C] border-b border-slate-200 dark:border-[#1E2430] shrink-0">
         <div className="flex flex-wrap items-center gap-2 lg:gap-3 min-w-0">
           {/* Rhyme Mode Segmented Control */}
           <div
@@ -1162,8 +1186,11 @@ export default function App() {
           className="h-full flex-1 min-w-0 min-h-0 overflow-hidden flex flex-col bg-white dark:bg-[#0F1218]"
         >
           <SharedPadBar pad={sharedPad} />
-          <BeatPlayerBar />
-          <FreestylePanel />
+          {/* Hidden, not removed, so a beat keeps playing */}
+          <div className="phone-tool hide-while-typing shrink-0">
+            <BeatPlayerBar />
+            <FreestylePanel />
+          </div>
 
           <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
             <LyricMonacoEditor
@@ -1190,7 +1217,7 @@ export default function App() {
 
           {/* Highlight Brush Bar: word / line / section highlighting & quick clear */}
           <div
-            className="flex flex-wrap items-center justify-between gap-2 px-3 lg:px-4 py-2 bg-slate-50/95 dark:bg-[#12151C] border-t border-slate-200 dark:border-[#1E2430] shrink-0"
+            className="hide-while-typing flex md:flex-wrap items-center justify-between gap-3 md:gap-2 max-md:overflow-x-auto px-3 lg:px-4 py-2 bg-slate-50/95 dark:bg-[#12151C] border-t border-slate-200 dark:border-[#1E2430] shrink-0"
             role="toolbar"
             aria-label="Manual Highlight Tools"
           >
@@ -1226,7 +1253,7 @@ export default function App() {
                 aria-hidden="true"
               />
               <span
-                className="text-xs text-slate-600 dark:text-slate-300 max-w-[140px] sm:max-w-[180px] truncate font-medium"
+                className="text-xs text-slate-600 dark:text-slate-300 max-w-[90px] sm:max-w-[180px] truncate font-medium"
                 data-testid="highlight-target-label"
               >
                 {targetLabel
@@ -1310,7 +1337,7 @@ export default function App() {
             type="button"
             onClick={() => setIsPanelOpen(true)}
             aria-label="Open rhyme panel"
-            className="md:hidden absolute right-0 top-1/3 z-30 inline-flex items-center gap-1 pl-2 pr-1.5 py-2 rounded-l-lg bg-amber-500 text-slate-950 text-xs font-semibold shadow-lg cursor-pointer"
+            className="md:hidden absolute right-0 bottom-14 z-30 inline-flex items-center gap-1 pl-2 pr-1.5 py-2 rounded-l-lg bg-amber-500 text-slate-950 text-xs font-semibold shadow-lg cursor-pointer"
           >
             <PanelRightOpen className="w-4 h-4" aria-hidden="true" />
             Rhymes
@@ -1360,7 +1387,9 @@ export default function App() {
         </div>
       </main>
 
-      <AppFooter onOpenLegal={openLegal} />
+      <div className="hide-while-typing shrink-0">
+        <AppFooter onOpenLegal={openLegal} />
+      </div>
 
       <LegalDialog
         page={legalPage}
