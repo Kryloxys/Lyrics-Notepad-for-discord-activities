@@ -57,6 +57,11 @@ notice shown. The MIT licence text appears once, after the list.
   @monaco-editor/react ....... MIT  Copyright (c) 2018 Suren Atoyan
   Tailwind CSS ............... MIT  Copyright (c) Tailwind Labs, Inc.
   Discord Embedded App SDK ... MIT  Copyright (c) 2024 Discord Inc.
+  Yjs ........................ MIT  Copyright (c) 2023 Kevin Jahns and Chair of Computer
+                                    Science 5, RWTH Aachen University, Germany
+  y-protocols, lib0 .......... MIT  Copyright (c) 2019 Kevin Jahns
+  Supabase Realtime .......... MIT  Copyright (c) 2020 Supabase
+  Phoenix .................... MIT  Copyright (c) 2014 Chris McCord
   Zod ........................ MIT  Copyright (c) 2025 Colin McDonnell
   uuid ....................... MIT  Copyright (c) 2010-2020 Robert Kieffer and
                                     other contributors
