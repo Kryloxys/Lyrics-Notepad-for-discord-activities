@@ -23,7 +23,7 @@ export function SharedPadBar({ pad }: { pad: SharedPad }) {
       role="region"
       aria-label="Shared pad"
       data-testid="shared-pad-bar"
-      className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 lg:px-4 py-2 border-b border-slate-200 dark:border-[#1E2430] shrink-0 text-xs ${
+      className={`flex ${pad.session ? '' : 'flex-wrap'} sm:flex-wrap items-center gap-x-2 sm:gap-x-3 gap-y-1.5 px-3 lg:px-4 py-1.5 sm:py-2 border-b border-slate-200 dark:border-[#1E2430] shrink-0 text-xs ${
         pad.session ? 'bg-emerald-500/10' : 'bg-slate-50/90 dark:bg-[#12151C]'
       }`}
     >
@@ -33,11 +33,11 @@ export function SharedPadBar({ pad }: { pad: SharedPad }) {
             {pad.status === 'reconnecting' ? 'Shared pad · reconnecting…' : 'Shared pad'}
           </span>
 
-          <ul className="flex flex-wrap items-center gap-1.5 min-w-0" aria-label="People on this pad">
+          <ul className="flex sm:flex-wrap items-center gap-1.5 min-w-0 max-sm:overflow-x-auto" aria-label="People on this pad">
             {pad.people.map((person) => (
               <li
                 key={person.id}
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white dark:bg-[#171C26] border border-slate-200 dark:border-[#262E3D] text-slate-700 dark:text-slate-200"
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 whitespace-nowrap shrink-0 rounded-full bg-white dark:bg-[#171C26] border border-slate-200 dark:border-[#262E3D] text-slate-700 dark:text-slate-200"
               >
                 <span
                   className={`shared-dot shared-color-${person.colorIndex}`}
@@ -75,15 +75,21 @@ export function SharedPadBar({ pad }: { pad: SharedPad }) {
           </ul>
 
           <span
-            className="text-slate-500 dark:text-slate-400"
+            className="hidden sm:inline text-slate-500 dark:text-slate-400"
             title="This pad disappears when everyone leaves"
           >
             Not kept. Save a copy.
           </span>
 
-          <button type="button" onClick={pad.leave} className={`${BUTTON} ${PLAIN} ml-auto`}>
+          <button
+            type="button"
+            onClick={pad.leave}
+            aria-label="Back to my pad"
+            className={`${BUTTON} ${PLAIN} ml-auto`}
+          >
             <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-            Back to my pad
+            <span className="sm:hidden">Leave</span>
+            <span className="hidden sm:inline">Back to my pad</span>
           </button>
         </>
       ) : pad.status === 'connecting' ? (
@@ -109,7 +115,7 @@ export function SharedPadBar({ pad }: { pad: SharedPad }) {
           <span role="status" className="text-slate-500 dark:text-slate-400">
             {pad.status === 'failed'
               ? 'Could not connect. Your private lyrics are unchanged. Try again.'
-              : 'Write together with everyone in this Activity. Your own lyrics stay private.'}
+              : 'Write together. It clears when everyone leaves. Your own lyrics stay private.'}
           </span>
         </>
       )}

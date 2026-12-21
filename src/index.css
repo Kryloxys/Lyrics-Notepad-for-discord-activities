@@ -24,6 +24,17 @@
   }
 }
 
+/* With the on-screen keyboard open, leave the room to the lyrics */
+.app-shell.is-typing .hide-while-typing {
+  display: none !important;
+}
+
+@media (max-width: 767px) {
+  .app-shell:not(.tools-open) .phone-tool {
+    display: none !important;
+  }
+}
+
 /* Monaco Text Decoration Classes for Rhyme Families (12 curated hues) */
 .rhyme-dec-base {
   border-radius: 5px;
@@ -169,7 +180,6 @@
   color: #64748b !important;
   font-size: 12px !important;
   font-style: normal !important;
-  padding-left: 18px;
   letter-spacing: 0.02em;
   user-select: none;
   pointer-events: none;
