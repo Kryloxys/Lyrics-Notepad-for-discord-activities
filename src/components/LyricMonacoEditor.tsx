@@ -350,6 +350,17 @@ export const LyricMonacoEditor = forwardRef<
       );
     }
 
+    // Keep the line being written in view when the on-screen keyboard opens
+    let editorHeight = editor.getLayoutInfo().height;
+    editor.onDidLayoutChange(({ height }) => {
+      const changed = height !== editorHeight;
+      editorHeight = height;
+      const position = editor.getPosition();
+      if (changed && position && editor.hasTextFocus()) {
+        editor.revealPositionInCenterIfOutsideViewport(position);
+      }
+    });
+
     editor.onDidChangeCursorSelection((e) => {
       syncSelectionState(editor, e.selection);
     });
@@ -643,7 +654,8 @@ export const LyricMonacoEditor = forwardRef<
           options: {
             showIfCollapsed: true,
             after: {
-              content: `  ${lineInfo.syllables} syl`,
+              // Spaced with text, not CSS padding, which would push the cursor away
+              content: `    ${lineInfo.syllables} syl`,
               inlineClassName: 'cadence-line-syllables',
               inlineClassNameAffectsLetterSpacing: true,
               cursorStops: monaco.editor.InjectedTextCursorStops.None,
