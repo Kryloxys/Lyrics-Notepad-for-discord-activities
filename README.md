@@ -27,6 +27,17 @@ bun run test
 Use `build`, not `build:pages`, for Discord: Discord serves the app from `/`.
 The client ID is baked in at build time, so rebuild after changing it.
 
+## Shared pad
+In Discord, people can press **Join shared pad** to write together. Edits are merged
+with Yjs and relayed by Supabase Realtime. Nothing is stored in the database, so the
+pad is gone once everyone leaves. The room name is a hash of Discord's instance ID;
+there is no sign-in, so do not treat it as secret.
+1. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`).
+2. In the Developer Portal, under Activities > URL Mappings, add the prefix `/supabase`
+   with the target `<project-ref>.supabase.co`. Keep the `/` mapping.
+3. In Supabase, Realtime Settings must allow public channels.
+To try it without Discord, run the dev server and open `/?room=test` in two tabs.
+
 ## Hosting
 
 Cloudflare Workers builds and publishes every push to `main`: build command

@@ -189,3 +189,49 @@
 .dark .cadence-section-header {
   color: #94a3b8 !important;
 }
+
+/* Other people's cursors on the shared pad */
+.shared-color-0 { --shared-color: #0d9488; }
+.shared-color-1 { --shared-color: #c2410c; }
+.shared-color-2 { --shared-color: #7c3aed; }
+.shared-color-3 { --shared-color: #be185d; }
+.shared-color-4 { --shared-color: #1d4ed8; }
+.shared-color-5 { --shared-color: #4d7c0f; }
+.shared-color-6 { --shared-color: #b91c1c; }
+.shared-color-7 { --shared-color: #0369a1; }
+
+.shared-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--shared-color);
+}
+
+.shared-selection {
+  background: var(--shared-color);
+  opacity: 0.3;
+}
+
+.shared-caret {
+  width: 2px;
+  background: var(--shared-color);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.shared-caret-name {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  padding: 1px 5px;
+  border-radius: 4px 4px 4px 0;
+  background: var(--shared-color);
+  color: #fff;
+  font: 600 10px/1.4 system-ui, sans-serif;
+  white-space: nowrap;
+  transition: opacity 0.3s;
+}
+
+.shared-caret-idle .shared-caret-name {
+  opacity: 0;
+}
