@@ -885,7 +885,7 @@ export default function App() {
     >
       {/* Top Bar: 3-zone contract */}
       <header className="hide-while-typing flex items-center justify-between gap-2 sm:gap-4 lg:gap-8 px-3 max-[360px]:px-2 sm:px-4 lg:px-6 py-2 sm:py-3.5 bg-white dark:bg-[#0F1218] border-b border-slate-200 dark:border-[#1E2430] shrink-0">
-        <div className="flex items-center gap-3 max-[360px]:flex-col max-[360px]:items-start max-[360px]:gap-0.5 min-w-0">
+        <div className="flex items-center gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-0.5 min-w-0">
           <a
             href="#top"
             onClick={(e) => {
@@ -947,7 +947,7 @@ export default function App() {
             {justSavedBanner ? (
               <>
                 <Check className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
-                <span className="max-[360px]:sr-only">Saved</span>
+                <span className="max-sm:sr-only">Saved</span>
               </>
             ) : (
               <>
@@ -982,7 +982,7 @@ export default function App() {
             {copiedLyrics ? (
               <>
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="max-[360px]:sr-only">Copied</span>
+                <span className="max-sm:sr-only">Copied</span>
               </>
             ) : (
               <>
