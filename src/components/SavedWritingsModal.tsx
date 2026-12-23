@@ -68,6 +68,7 @@ export function SavedWritingsModal({
   );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [copiedExportId, setCopiedExportId] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const handleExportJson = async (item: SavedWriting) => {
@@ -81,6 +82,7 @@ export function SavedWritingsModal({
     if (isOpen) {
       setTitleInput(activeWriting?.title ?? suggestedTitle);
       setEditingId(null);
+      setConfirmDeleteId(null);
       setImportError(null);
     }
   }, [isOpen, activeWriting?.title, suggestedTitle]);
@@ -341,6 +343,7 @@ export function SavedWritingsModal({
               {savedWritings.map((item) => {
                 const isActive = item.id === activeSavedId;
                 const isRenaming = editingId === item.id;
+                const isConfirmingDelete = confirmDeleteId === item.id;
                 const lineCount = item.lyrics
                   .split(/\r?\n/)
                   .filter((l) => l.trim().length > 0).length;
@@ -406,64 +409,94 @@ export function SavedWritingsModal({
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        disabled={!canOpenWriting}
-                        title={canOpenWriting ? undefined : 'Go back to your own pad to open this'}
-                        onClick={() => {
-                          onOpenWriting(item);
-                          onClose();
-                        }}
-                        aria-label={`Open ${item.title}`}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 hover:opacity-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    {/* The hidden buttons keep their space, so Cancel lands where the bin was */}
+                    <div className="relative shrink-0 self-start sm:self-auto">
+                      <div
+                        className={`flex items-center gap-1.5 ${isConfirmingDelete ? 'invisible' : ''}`}
                       >
-                        <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
-                        Open
-                      </button>
+                        <button
+                          type="button"
+                          disabled={!canOpenWriting}
+                          title={canOpenWriting ? undefined : 'Go back to your own pad to open this'}
+                          onClick={() => {
+                            onOpenWriting(item);
+                            onClose();
+                          }}
+                          aria-label={`Open ${item.title}`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 hover:opacity-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                          Open
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleExportJson(item)}
-                        aria-label={`${IN_DISCORD ? 'Copy' : 'Export'} ${item.title} as JSON`}
-                        title={
-                          IN_DISCORD
-                            ? 'Copy as JSON, with highlights, to paste into a .json file'
-                            : 'Export portable file with highlights'
-                        }
-                        className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#1E2430] cursor-pointer"
-                      >
-                        {copiedExportId === item.id ? (
-                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                        ) : IN_DISCORD ? (
-                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                        ) : (
-                          <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                        )}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => handleExportJson(item)}
+                          aria-label={`${IN_DISCORD ? 'Copy' : 'Export'} ${item.title} as JSON`}
+                          title={
+                            IN_DISCORD
+                              ? 'Copy as JSON, with highlights, to paste into a .json file'
+                              : 'Export portable file with highlights'
+                          }
+                          className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#1E2430] cursor-pointer"
+                        >
+                          {copiedExportId === item.id ? (
+                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          ) : IN_DISCORD ? (
+                            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                          )}
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingId(item.id);
-                          setEditingTitle(item.title);
-                        }}
-                        aria-label={`Rename ${item.title}`}
-                        title="Rename"
-                        className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#1E2430] cursor-pointer"
-                      >
-                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmDeleteId(null);
+                            setEditingId(item.id);
+                            setEditingTitle(item.title);
+                          }}
+                          aria-label={`Rename ${item.title}`}
+                          title="Rename"
+                          className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#1E2430] cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => onDeleteWriting(item.id)}
-                        aria-label={`Delete ${item.title}`}
-                        title="Delete"
-                        className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-[#1E2430] cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(item.id)}
+                          aria-label={`Delete ${item.title}`}
+                          title="Delete"
+                          className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-[#1E2430] cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                      {isConfirmingDelete && (
+                        <div className="absolute inset-0 flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmDeleteId(null);
+                              onDeleteWriting(item.id);
+                            }}
+                            aria-label={`Delete ${item.title} for good`}
+                            className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-rose-600 text-white hover:bg-rose-700 cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                          <button
+                            type="button"
+                            autoFocus
+                            onClick={() => setConfirmDeleteId(null)}
+                            aria-label={`Cancel deleting ${item.title}`}
+                            className="px-2.5 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1E2430] cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
