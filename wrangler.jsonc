@@ -1,11 +1,43 @@
 {
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   // Cloudflare builds `main` with `bun run build`, then publishes dist/ as static files.
+  // worker/session.ts runs only for /api/ addresses, and for addresses with no file.
+  // Keep comments on their own lines: vite/previewBuild.ts reads this file too.
   "name": "rhymers-notepad",
+  "main": "./worker/session.ts",
   "compatibility_date": "2026-12-18",
-  "assets": { "directory": "./dist" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
   "workers_dev": true,
   "preview_urls": true,
-  // Required by `wrangler preview`, which Cloudflare runs for every other branch
-  "previews": {}
+  // Cloudflare's request logs would include Discord's signed headers. Keep them off.
+  "observability": { "enabled": false },
+  // The live Discord app. Its ID must match VITE_DISCORD_CLIENT_ID in .env.production.
+  // There is also one secret, SUPABASE_SIGNING_KEY, which must never be written here.
+  "vars": {
+    "DISCORD_APP_ID": "1429085854462247083",
+    "DISCORD_PUBLIC_KEY": "948aaaeb8c4470a10fe3576bcf2690f32519f7380477d9170eab646e13502f75",
+    "ALLOW_DEVELOPER_SESSIONS": "false"
+  },
+  // How many passes one person can ask for. The app needs about one every 8 minutes.
+  "ratelimits": [
+    { "name": "PASS_LIMIT", "namespace_id": "52001", "simple": { "limit": 10, "period": 60 } }
+  ],
+  // Used by `wrangler preview`, which Cloudflare runs for every other branch. Nothing
+  // above except the files is shared with it. These two values belong to the separate
+  // Discord app for testing. While they are empty, test copies have no shared pad.
+  "previews": {
+    "observability": { "enabled": false },
+    "vars": {
+      "DISCORD_APP_ID": "",
+      "DISCORD_PUBLIC_KEY": "",
+      "ALLOW_DEVELOPER_SESSIONS": "true"
+    },
+    "ratelimits": [
+      { "name": "PASS_LIMIT", "namespace_id": "52002", "simple": { "limit": 10, "period": 60 } }
+    ]
+  }
 }
