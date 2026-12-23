@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {cadenceOfflinePlugin} from './vite/offlinePlugin';
+import {previewBuildPlugin} from './vite/previewBuild';
 
 export default defineConfig(() => {
   return {
@@ -11,6 +12,7 @@ export default defineConfig(() => {
       react(),
       tailwindcss(),
       cadenceOfflinePlugin(),
+      previewBuildPlugin(),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
