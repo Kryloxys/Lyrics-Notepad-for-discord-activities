@@ -81,6 +81,7 @@ import {
 import { useDriveSync } from './cloud/useDriveSync';
 import { useOnlineStatus } from './offline/useOnlineStatus';
 import { SharedPadBar } from './shared/SharedPadBar';
+import { TurnQueueBar } from './shared/TurnQueueBar';
 import { useSharedPad } from './shared/useSharedPad';
 import type {
   HighlightSpan,
@@ -1181,6 +1182,13 @@ export default function App() {
           className="h-full flex-1 min-w-0 min-h-0 overflow-hidden flex flex-col bg-white dark:bg-[#0F1218]"
         >
           <SharedPadBar pad={sharedPad} />
+          {sharedPad.session && (
+            <TurnQueueBar
+              queue={sharedPad.session.queue}
+              people={sharedPad.people}
+              online={sharedPad.status === 'online'}
+            />
+          )}
           {/* Hidden, not removed, so a beat keeps playing */}
           <div className="phone-tool hide-while-typing shrink-0">
             <BeatPlayerBar />
