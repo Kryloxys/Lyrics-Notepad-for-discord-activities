@@ -126,6 +126,7 @@ export function useSharedPad(handlers: {
       // The connection itself can take half a minute to notice that the network is gone
       const onNetworkChange = () => {
         prompt.setOnline(isConnected && navigator.onLine);
+        queue.setOnline(isConnected && navigator.onLine);
         if (navigator.onLine) provider.catchUp();
       };
       window.addEventListener('offline', onNetworkChange);

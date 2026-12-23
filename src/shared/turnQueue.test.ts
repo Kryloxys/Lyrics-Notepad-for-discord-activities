@@ -313,6 +313,27 @@ test('a device that is cut off does not take turns by itself', (t) => {
   assert.deepEqual([a, b, c].map((p) => p.queue.get().turn?.n), [n, n, n]);
 });
 
+test('a rapper back online just as their turn ends hears what they missed first', (t) => {
+  const { room, peers } = lineUp(t, 2);
+  const [a, b] = peers;
+  a.queue.start();
+  room.wait(10_000);
+  a.connected = false;
+  a.queue.setOnline(false);
+  skip(b);
+  room.wait(TURN - 9_000);
+  // Both the browser and the connection report being back, before any news arrives
+  a.queue.setOnline(true);
+  a.queue.setOnline(true);
+  room.wait(SETTLE_MS - 1);
+  assert.equal(a.queue.get().turn?.n, 0);
+  sync(b.doc, a.doc);
+  a.connected = true;
+  room.wait(SETTLE_MS);
+  assertRapper(peers, 2);
+  assert.deepEqual(peers.map((p) => p.queue.get().turn?.n), [1, 1]);
+});
+
 test('a device waking from sleep waits to hear from the others first', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
   let slept = 0;
