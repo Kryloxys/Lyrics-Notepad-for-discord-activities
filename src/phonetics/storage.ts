@@ -42,6 +42,11 @@ export function suggestWritingTitle(lyrics: string, existingCount = 0): string {
   return `Untitled ${existingCount + 1}`;
 }
 
+/** Always later than the version it replaces, even if that came from a fast clock. */
+function nextUpdatedAt(previous: SavedWriting | undefined, now: number): number {
+  return previous ? Math.max(now, previous.updatedAt + 1) : now;
+}
+
 export function upsertSavedWriting(
   existing: SavedWriting[],
   draft: SaveWritingDraft,
@@ -62,7 +67,7 @@ export function upsertSavedWriting(
     autoHighlightsEnabled: draft.autoHighlightsEnabled,
     manualHighlights: draft.manualHighlights.map((m) => ({ ...m })),
     suppressedHighlights: draft.suppressedHighlights.map((s) => ({ ...s })),
-    updatedAt: now,
+    updatedAt: nextUpdatedAt(existingItem, now),
   };
 
   const without = existing.filter((w) => w.id !== id);
@@ -79,7 +84,7 @@ export function renameSavedWriting(
   const clean = nextTitle.trim();
   if (!clean) return existing;
   return existing
-    .map((w) => (w.id === id ? { ...w, title: clean, updatedAt: now } : w))
+    .map((w) => (w.id === id ? { ...w, title: clean, updatedAt: nextUpdatedAt(w, now) } : w))
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 

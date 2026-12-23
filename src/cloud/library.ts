@@ -33,11 +33,11 @@ export interface MergeResult extends LibrarySnapshot {
   remoteChanged: boolean;
 }
 
-/** Stable representation of a writing, independent of object key order. */
-function canonicalWriting(w: SavedWriting) {
+/** What the editor shows of a writing. */
+export type PageContent = Omit<SavedWriting, 'id' | 'title' | 'updatedAt'>;
+
+function canonicalPage(w: PageContent) {
   return [
-    w.id,
-    w.title,
     w.lyrics,
     w.mode,
     w.filterStopwords,
@@ -57,8 +57,17 @@ function canonicalWriting(w: SavedWriting) {
       s.endColumn,
       s.text,
     ]),
-    w.updatedAt,
   ];
+}
+
+/** Whether two pages show the same, whatever their title or date. */
+export function samePage(a: PageContent, b: PageContent): boolean {
+  return JSON.stringify(canonicalPage(a)) === JSON.stringify(canonicalPage(b));
+}
+
+/** Stable representation of a writing, independent of object key order. */
+function canonicalWriting(w: SavedWriting) {
+  return [w.id, w.title, ...canonicalPage(w), w.updatedAt];
 }
 
 function writingKey(w: SavedWriting): string {
@@ -141,6 +150,29 @@ export function serializeLibrary(library: LibrarySnapshot, now = Date.now()): st
   return JSON.stringify(file);
 }
 
+/** Keeps only well-formed writings and deletions. Anything else is left out. */
+export function sanitizeLibrary(rawWritings: unknown, rawDeleted: unknown): LibrarySnapshot {
+  const seen = new Set<string>();
+  const writings: SavedWriting[] = [];
+  for (const item of Array.isArray(rawWritings) ? rawWritings : []) {
+    const writing = sanitizeStoredWriting(item);
+    if (writing && !seen.has(writing.id)) {
+      seen.add(writing.id);
+      writings.push(writing);
+    }
+  }
+
+  const deleted: DeletedWritings = {};
+  if (rawDeleted && typeof rawDeleted === 'object' && !Array.isArray(rawDeleted)) {
+    for (const [id, at] of Object.entries(rawDeleted as Record<string, unknown>)) {
+      if (id === '__proto__') continue;
+      if (typeof at === 'number' && Number.isFinite(at)) deleted[id] = at;
+    }
+  }
+
+  return { writings, deleted };
+}
+
 /** Parses and validates a library file. Returns null when it is not one. */
 export function parseLibrary(raw: string): LibrarySnapshot | null {
   let parsed: unknown;
@@ -155,23 +187,5 @@ export function parseLibrary(raw: string): LibrarySnapshot | null {
     return null;
   }
 
-  const seen = new Set<string>();
-  const writings: SavedWriting[] = [];
-  for (const item of record.writings) {
-    const writing = sanitizeStoredWriting(item);
-    if (writing && !seen.has(writing.id)) {
-      seen.add(writing.id);
-      writings.push(writing);
-    }
-  }
-
-  const deleted: DeletedWritings = {};
-  if (record.deleted && typeof record.deleted === 'object' && !Array.isArray(record.deleted)) {
-    for (const [id, at] of Object.entries(record.deleted as Record<string, unknown>)) {
-      if (id === '__proto__') continue;
-      if (typeof at === 'number' && Number.isFinite(at)) deleted[id] = at;
-    }
-  }
-
-  return { writings, deleted };
+  return sanitizeLibrary(record.writings, record.deleted);
 }

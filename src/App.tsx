@@ -63,9 +63,21 @@ import {
 } from './phonetics/rhymePattern';
 import {
   mergeLibraries,
+  samePage,
   type DeletedWritings,
+  type LibrarySnapshot,
   type MergeResult,
+  type PageContent,
 } from './cloud/library';
+import {
+  isLibraryKey,
+  pullLocalLibrary,
+  readLocalLibrary,
+  readOpenPage,
+  saveLocalLibrary,
+  writeOpenPage,
+  type OpenPage,
+} from './cloud/localLibrary';
 import { useDriveSync } from './cloud/useDriveSync';
 import { useOnlineStatus } from './offline/useOnlineStatus';
 import { SharedPadBar } from './shared/SharedPadBar';
@@ -92,32 +104,14 @@ const HIGHLIGHT_SCOPES: Array<{ id: HighlightScope; label: string }> = [
   { id: 'section', label: 'Section' },
 ];
 
-/** Everything on the private page, set aside while the shared pad is open. */
-interface PrivatePage {
-  lyrics: string;
-  mode: RhymeMode;
-  filterStopwords: boolean;
-  autoHighlightsEnabled: boolean;
-  manualHighlights: ManualHighlight[];
-  suppressedHighlights: HighlightSpan[];
-  activeSavedId: string | null;
-}
-
 /** What to do once unsaved lyrics are dealt with. */
 type NextPage = { kind: 'new' } | { kind: 'open'; id: string };
 
-const STORAGE_KEY_LYRICS = 'cadence.lyrics.v1';
 const STORAGE_KEY_THEME = 'cadence.theme.v1';
 const STORAGE_KEY_RHYME_SETTINGS = 'cadence.rhymeSettings.v2';
 const STORAGE_KEY_FONT_SIZE = 'cadence.editorFontSize';
 const FONT_SIZES = [12, 13, 14, 15, 16, 18, 20, 22, 24, 28];
 const DEFAULT_FONT_SIZE = 15;
-const STORAGE_KEY_MANUAL = 'cadence.manualHighlights.v1';
-const STORAGE_KEY_SUPPRESSED = 'cadence.suppressedHighlights.v1';
-const STORAGE_KEY_AUTO = 'cadence.autoHighlights.v1';
-const STORAGE_KEY_SAVED_WRITINGS = 'cadence.savedWritings.v1';
-const STORAGE_KEY_ACTIVE_SAVED_ID = 'cadence.activeSavedId.v1';
-const STORAGE_KEY_DELETED_WRITINGS = 'cadence.deletedWritings.v1';
 
 function slugifyFilename(input: string): string {
   const clean = input
@@ -150,99 +144,32 @@ export default function App() {
     return 'dark';
   });
 
-  const [lyrics, setLyrics] = useState<string>(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY_LYRICS);
-      if (saved !== null) return saved;
-    } catch {
-      // Ignore storage errors
-    }
-    return '';
+  const [start] = useState(() => {
+    const library = readLocalLibrary();
+    return { library, page: readOpenPage(library) };
   });
+
+  const [lyrics, setLyrics] = useState(start.page.lyrics);
   const [lyricsVersion, setLyricsVersion] = useState(0);
-
-  const [autoHighlightsEnabled, setAutoHighlightsEnabled] = useState<boolean>(
-    () => {
-      try {
-        const raw = window.localStorage.getItem(STORAGE_KEY_AUTO);
-        if (raw === 'false') return false;
-      } catch {
-        // Ignore storage errors
-      }
-      return true;
-    }
+  const [autoHighlightsEnabled, setAutoHighlightsEnabled] = useState(
+    start.page.autoHighlightsEnabled
   );
-
   const [manualHighlights, setManualHighlights] = useState<ManualHighlight[]>(
-    () => {
-      try {
-        const raw = window.localStorage.getItem(STORAGE_KEY_MANUAL);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      } catch {
-        // Ignore storage errors
-      }
-      return [];
-    }
+    start.page.manualHighlights
+  );
+  const [suppressedHighlights, setSuppressedHighlights] = useState<HighlightSpan[]>(
+    start.page.suppressedHighlights
+  );
+  const [mode, setMode] = useState<RhymeMode>(start.page.mode);
+  const [filterStopwords, setFilterStopwords] = useState(start.page.filterStopwords);
+
+  const [savedWritings, setSavedWritings] = useState<SavedWriting[]>(start.library.writings);
+  // Tombstones for deleted writings, so deletions propagate through cloud sync.
+  const [deletedWritings, setDeletedWritings] = useState<DeletedWritings>(start.library.deleted);
+  const [activeSavedId, setActiveSavedIdState] = useState<string | null>(
+    start.page.activeSavedId
   );
 
-  const [suppressedHighlights, setSuppressedHighlights] = useState<
-    HighlightSpan[]
-  >(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY_SUPPRESSED);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch {
-      // Ignore storage errors
-    }
-    return [];
-  });
-
-  const [savedWritings, setSavedWritings] = useState<SavedWriting[]>(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY_SAVED_WRITINGS);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch {
-      // Ignore storage errors
-    }
-    return [];
-  });
-
-  // Tombstones for deleted writings, so deletions propagate through cloud sync.
-  const [deletedWritings, setDeletedWritings] = useState<DeletedWritings>(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY_DELETED_WRITINGS);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          return parsed as DeletedWritings;
-        }
-      }
-    } catch {
-      // Ignore storage errors
-    }
-    return {};
-  });
-
-  const [activeSavedId, setActiveSavedId] = useState<string | null>(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY_ACTIVE_SAVED_ID);
-      return raw || null;
-    } catch {
-      return null;
-    }
-  });
-
-  const [mode, setMode] = useState<RhymeMode>('internal');
-  const [filterStopwords, setFilterStopwords] = useState(true);
   const [showSyllableMargins, setShowSyllableMargins] = useState(true);
   const [focusedGroupId, setFocusedGroupId] = useState<string | null>(null);
   const [activeToken, setActiveToken] = useState<WordToken | null>(null);
@@ -405,54 +332,111 @@ export default function App() {
     [savedWritings, activeSavedId]
   );
 
-  // Latest library state for merging cloud results without stale closures.
-  const savedWritingsRef = useRef(savedWritings);
-  savedWritingsRef.current = savedWritings;
-  const deletedWritingsRef = useRef(deletedWritings);
-  deletedWritingsRef.current = deletedWritings;
+  // The latest library and open writing. Always ahead of the state above, which only
+  // catches up on the next render, so changes from other tabs build on the right one.
+  const libraryRef = useRef<LibrarySnapshot>(start.library);
   const activeSavedIdRef = useRef(activeSavedId);
-  activeSavedIdRef.current = activeSavedId;
+  const setActiveSavedId = useCallback((id: string | null) => {
+    activeSavedIdRef.current = id;
+    setActiveSavedIdState(id);
+  }, []);
 
   const cloudLibrary = useMemo(
     () => ({ writings: savedWritings, deleted: deletedWritings }),
     [savedWritings, deletedWritings]
   );
 
+  /** Replaces what the editor shows. */
+  const showPage = useCallback((page: PageContent) => {
+    setFocusedGroupId(null);
+    setMode(page.mode);
+    setFilterStopwords(page.filterStopwords);
+    setAutoHighlightsEnabled(page.autoHighlightsEnabled);
+    setManualHighlights(page.manualHighlights);
+    setSuppressedHighlights(page.suppressedHighlights);
+    setLyrics(page.lyrics);
+    setLyricsVersion((v) => v + 1);
+  }, []);
+
+  /**
+   * A page put here by another tab or device, or by leaving the shared pad. It is
+   * not stored as the page to start with, because another tab may have stored
+   * unsaved lyrics there since.
+   */
+  const [pageFromElsewhere, setPageFromElsewhere] = useState<OpenPage | null>(null);
+  /** The last such page that was changed here. From then on it counts as this tab's. */
+  const madeOwnRef = useRef<OpenPage | null>(null);
+
+  /** Switches from the library `mine` to `next`, and updates the open writing to match. */
+  const takeInLibrary = useCallback(
+    (mine: LibrarySnapshot, next: LibrarySnapshot) => {
+      libraryRef.current = next;
+      setSavedWritings(next.writings);
+      setDeletedWritings(next.deleted);
+
+      const activeId = activeSavedIdRef.current;
+      const before = mine.writings.find((w) => w.id === activeId);
+      if (!before) return;
+      const after = next.writings.find((w) => w.id === activeId);
+      if (!after) {
+        // Deleted, maybe in another tab or on another device: keep the text here
+        // as an unsaved draft.
+        setPageFromElsewhere({ ...privatePageRef.current, activeSavedId: null });
+        setActiveSavedId(null);
+      } else if (!samePage(before, after)) {
+        // Edited more recently elsewhere: show that version.
+        setPageFromElsewhere({ ...after, activeSavedId: after.id });
+        showPage(after);
+      }
+    },
+    [setActiveSavedId, showPage]
+  );
+
+  /** Every change to the library made in this tab goes through here. */
+  const saveLibrary = useCallback(
+    (mine: LibrarySnapshot) => takeInLibrary(mine, saveLocalLibrary(mine)),
+    [takeInLibrary]
+  );
+
+  // Take in what other tabs save. Also look when this tab is shown again, because
+  // a sleeping tab is not told.
+  useEffect(() => {
+    const pull = () => {
+      const mine = libraryRef.current;
+      const next = pullLocalLibrary(mine);
+      if (next !== mine) takeInLibrary(mine, next);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (isLibraryKey(event.key)) pull();
+    };
+    const onShow = () => {
+      if (document.visibilityState === 'visible') pull();
+    };
+    pull();
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', onShow);
+    document.addEventListener('visibilitychange', onShow);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', onShow);
+      document.removeEventListener('visibilitychange', onShow);
+    };
+  }, [takeInLibrary]);
+
   // Apply a library merged with Google Drive. It is merged again with the
   // current state so edits made while the sync was in flight are kept.
-  const applyCloudMerge = useCallback((result: MergeResult) => {
-    const merged = mergeLibraries(
-      { writings: savedWritingsRef.current, deleted: deletedWritingsRef.current },
-      { writings: result.writings, deleted: result.deleted }
-    );
-    if (!merged.localChanged) return;
-
-    savedWritingsRef.current = merged.writings;
-    deletedWritingsRef.current = merged.deleted;
-    setSavedWritings(merged.writings);
-    setDeletedWritings(merged.deleted);
-
-    const activeId = activeSavedIdRef.current;
-    if (!activeId) return;
-    if (merged.removedIds.includes(activeId)) {
-      // Deleted on another device: keep the text here as an unsaved draft.
-      setActiveSavedId(null);
-      return;
-    }
-    if (merged.remoteWonIds.includes(activeId)) {
-      // Edited more recently on another device: show that version.
-      const writing = merged.writings.find((w) => w.id === activeId);
-      if (!writing) return;
-      setFocusedGroupId(null);
-      setMode(writing.mode);
-      setFilterStopwords(writing.filterStopwords);
-      setAutoHighlightsEnabled(writing.autoHighlightsEnabled);
-      setManualHighlights(writing.manualHighlights);
-      setSuppressedHighlights(writing.suppressedHighlights);
-      setLyrics(writing.lyrics);
-      setLyricsVersion((v) => v + 1);
-    }
-  }, []);
+  const applyCloudMerge = useCallback(
+    (result: MergeResult) => {
+      const mine = libraryRef.current;
+      const merged = mergeLibraries(mine, result);
+      if (!merged.localChanged) return;
+      takeInLibrary(
+        mine,
+        saveLocalLibrary({ writings: merged.writings, deleted: merged.deleted })
+      );
+    },
+    [takeInLibrary]
+  );
 
   const cloudSync = useDriveSync({
     library: cloudLibrary,
@@ -460,7 +444,7 @@ export default function App() {
     onMerged: applyCloudMerge,
   });
 
-  const privatePage: PrivatePage = {
+  const privatePage: OpenPage = {
     lyrics,
     mode,
     filterStopwords,
@@ -470,7 +454,7 @@ export default function App() {
     activeSavedId,
   };
   const privatePageRef = useRef(privatePage);
-  const setAsideRef = useRef<PrivatePage | null>(null);
+  const setAsideRef = useRef<OpenPage | null>(null);
 
   const sharedPad = useSharedPad({
     onEnter: (sharedLyrics) => {
@@ -488,17 +472,12 @@ export default function App() {
       const page = setAsideRef.current;
       setAsideRef.current = null;
       if (!page) return;
-      // The open writing may have been deleted from the library in the meantime
-      const stillSaved = savedWritingsRef.current.some((w) => w.id === page.activeSavedId);
-      setActiveSavedId(stillSaved ? page.activeSavedId : null);
-      setFocusedGroupId(null);
-      setMode(page.mode);
-      setFilterStopwords(page.filterStopwords);
-      setAutoHighlightsEnabled(page.autoHighlightsEnabled);
-      setManualHighlights(page.manualHighlights);
-      setSuppressedHighlights(page.suppressedHighlights);
-      setLyrics(page.lyrics);
-      setLyricsVersion((v) => v + 1);
+      // The open writing may have been changed or deleted in the meantime
+      const open = libraryRef.current.writings.find((w) => w.id === page.activeSavedId);
+      const next: OpenPage = { ...page, ...open, activeSavedId: open?.id ?? null };
+      setPageFromElsewhere(next);
+      setActiveSavedId(next.activeSavedId);
+      showPage(next);
     },
   });
   /** While true, nothing on screen may be saved over the private page. */
@@ -520,83 +499,69 @@ export default function App() {
     }
   }, [theme]);
 
-  // Persist user highlight overrides & auto-highlight flag
-  useEffect(() => {
-    if (isShared) return;
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY_MANUAL,
-        JSON.stringify(manualHighlights)
-      );
-      window.localStorage.setItem(
-        STORAGE_KEY_SUPPRESSED,
-        JSON.stringify(suppressedHighlights)
-      );
-      window.localStorage.setItem(
-        STORAGE_KEY_AUTO,
-        autoHighlightsEnabled ? 'true' : 'false'
-      );
-    } catch {
-      // Ignore storage errors
-    }
-  }, [isShared, manualHighlights, suppressedHighlights, autoHighlightsEnabled]);
-
-  // Persist Saved Writings library & active ID
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY_SAVED_WRITINGS,
-        JSON.stringify(savedWritings)
-      );
-      window.localStorage.setItem(
-        STORAGE_KEY_DELETED_WRITINGS,
-        JSON.stringify(deletedWritings)
-      );
-      if (isShared) return;
-      if (activeSavedId) {
-        window.localStorage.setItem(STORAGE_KEY_ACTIVE_SAVED_ID, activeSavedId);
-      } else {
-        window.localStorage.removeItem(STORAGE_KEY_ACTIVE_SAVED_ID);
-      }
-    } catch {
-      // Ignore storage errors
-    }
-  }, [isShared, savedWritings, deletedWritings, activeSavedId]);
-
   // Auto-sync live edits into the active saved writing when open
   useEffect(() => {
     if (isShared || !activeSavedId) return;
-    setSavedWritings((prev) => {
-      const current = prev.find((w) => w.id === activeSavedId);
-      if (!current) return prev;
-      const unchanged =
-        current.lyrics === lyrics &&
-        current.mode === mode &&
-        current.filterStopwords === filterStopwords &&
-        current.autoHighlightsEnabled === autoHighlightsEnabled &&
-        JSON.stringify(current.manualHighlights) ===
-          JSON.stringify(manualHighlights) &&
-        JSON.stringify(current.suppressedHighlights) ===
-          JSON.stringify(suppressedHighlights);
-      if (unchanged) return prev;
+    const page = {
+      lyrics,
+      mode,
+      filterStopwords,
+      autoHighlightsEnabled,
+      manualHighlights,
+      suppressedHighlights,
+    };
+    // Compare with the list from this same render. The latest one may already hold
+    // an edit from another tab that the page does not show yet.
+    const shown = savedWritings.find((w) => w.id === activeSavedId);
+    if (!shown || samePage(shown, page)) return;
 
-      return upsertSavedWriting(prev, {
-        id: current.id,
-        title: current.title,
-        lyrics,
-        mode,
-        filterStopwords,
-        autoHighlightsEnabled,
-        manualHighlights,
-        suppressedHighlights,
-      }).list;
+    const { writings, deleted } = libraryRef.current;
+    const current = writings.find((w) => w.id === activeSavedId);
+    if (!current) return;
+    const { list } = upsertSavedWriting(writings, {
+      id: current.id,
+      title: current.title,
+      ...page,
     });
+    saveLibrary({ writings: list, deleted });
   }, [
     isShared,
+    savedWritings,
     activeSavedId,
     lyrics,
     mode,
     filterStopwords,
+    autoHighlightsEnabled,
+    manualHighlights,
+    suppressedHighlights,
+    saveLibrary,
+  ]);
+
+  // Store the page to start with next time. Must come after the effect above, which
+  // gives the open writing its new date.
+  useEffect(() => {
+    if (isShared) return;
+    if (
+      pageFromElsewhere &&
+      pageFromElsewhere !== madeOwnRef.current &&
+      pageFromElsewhere.activeSavedId === activeSavedId &&
+      pageFromElsewhere.lyrics === lyrics &&
+      pageFromElsewhere.autoHighlightsEnabled === autoHighlightsEnabled &&
+      pageFromElsewhere.manualHighlights === manualHighlights &&
+      pageFromElsewhere.suppressedHighlights === suppressedHighlights
+    ) {
+      return;
+    }
+    madeOwnRef.current = pageFromElsewhere;
+    writeOpenPage(
+      { lyrics, autoHighlightsEnabled, manualHighlights, suppressedHighlights, activeSavedId },
+      libraryRef.current.writings.find((w) => w.id === activeSavedId) ?? null
+    );
+  }, [
+    isShared,
+    pageFromElsewhere,
+    activeSavedId,
+    lyrics,
     autoHighlightsEnabled,
     manualHighlights,
     suppressedHighlights,
@@ -605,13 +570,7 @@ export default function App() {
   // Trigger asynchronous phonetic analysis whenever lyrics or analysis parameters change
   useEffect(() => {
     analyze(lyrics, mode, filterStopwords);
-    if (isShared) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY_LYRICS, lyrics);
-    } catch {
-      // Ignore storage errors
-    }
-  }, [isShared, lyrics, mode, filterStopwords, analyze]);
+  }, [lyrics, mode, filterStopwords, analyze]);
 
   // Clear focused rhyme family if it no longer exists in the updated analysis
   useEffect(() => {
@@ -627,24 +586,21 @@ export default function App() {
   const goToPage = (next: NextPage) => {
     if (next.kind === 'open') {
       // It may have been deleted while the question was on screen
-      const writing = savedWritingsRef.current.find((w) => w.id === next.id);
+      const writing = libraryRef.current.writings.find((w) => w.id === next.id);
       if (!writing) return;
       setActiveSavedId(writing.id);
-      setMode(writing.mode);
-      setFilterStopwords(writing.filterStopwords);
-      setAutoHighlightsEnabled(writing.autoHighlightsEnabled);
-      setManualHighlights(writing.manualHighlights);
-      setSuppressedHighlights(writing.suppressedHighlights);
-      setLyrics(writing.lyrics);
+      showPage(writing);
     } else {
       setActiveSavedId(null);
-      setAutoHighlightsEnabled(true);
-      setManualHighlights([]);
-      setSuppressedHighlights([]);
-      setLyrics('');
+      showPage({
+        lyrics: '',
+        mode,
+        filterStopwords,
+        autoHighlightsEnabled: true,
+        manualHighlights: [],
+        suppressedHighlights: [],
+      });
     }
-    setFocusedGroupId(null);
-    setLyricsVersion((v) => v + 1);
     editorRef.current?.focus();
   };
 
@@ -781,7 +737,8 @@ export default function App() {
 
   const handleSaveButtonClick = () => {
     if (activeSavedWriting) {
-      const { list } = upsertSavedWriting(savedWritings, {
+      const { writings, deleted } = libraryRef.current;
+      const { list } = upsertSavedWriting(writings, {
         id: activeSavedWriting.id,
         title: activeSavedWriting.title,
         lyrics,
@@ -791,7 +748,7 @@ export default function App() {
         manualHighlights,
         suppressedHighlights,
       });
-      setSavedWritings(list);
+      saveLibrary({ writings: list, deleted });
       flashSavedIndicator();
     } else {
       setIsSavedModalOpen(true);
@@ -799,7 +756,8 @@ export default function App() {
   };
 
   const handleSaveAsNew = (title: string) => {
-    const { list, saved } = upsertSavedWriting(savedWritings, {
+    const { writings, deleted } = libraryRef.current;
+    const { list, saved } = upsertSavedWriting(writings, {
       title,
       lyrics,
       mode,
@@ -808,7 +766,7 @@ export default function App() {
       manualHighlights,
       suppressedHighlights,
     });
-    setSavedWritings(list);
+    saveLibrary({ writings: list, deleted });
     // A copy of the shared pad must not follow what others type next
     if (!isShared) setActiveSavedId(saved.id);
     flashSavedIndicator();
@@ -819,7 +777,8 @@ export default function App() {
       handleSaveAsNew(title);
       return;
     }
-    const { list, saved } = upsertSavedWriting(savedWritings, {
+    const { writings, deleted } = libraryRef.current;
+    const { list, saved } = upsertSavedWriting(writings, {
       id: activeSavedId,
       title,
       lyrics,
@@ -829,21 +788,26 @@ export default function App() {
       manualHighlights,
       suppressedHighlights,
     });
-    setSavedWritings(list);
+    saveLibrary({ writings: list, deleted });
     setActiveSavedId(saved.id);
     flashSavedIndicator();
   };
 
   const handleRenameWriting = (id: string, nextTitle: string) => {
-    setSavedWritings((prev) => renameSavedWriting(prev, id, nextTitle));
+    const { writings, deleted } = libraryRef.current;
+    saveLibrary({ writings: renameSavedWriting(writings, id, nextTitle), deleted });
   };
 
   const handleDeleteWriting = (id: string) => {
-    setSavedWritings((prev) => deleteSavedWriting(prev, id));
-    setDeletedWritings((prev) => ({ ...prev, [id]: Date.now() }));
-    if (activeSavedId === id) {
-      setActiveSavedId(null);
-    }
+    const mine = libraryRef.current;
+    const writing = mine.writings.find((w) => w.id === id);
+    // Never earlier than its last edit, or the deletion would lose to that edit
+    const at = Math.max(Date.now(), writing?.updatedAt ?? 0);
+    const next = {
+      writings: deleteSavedWriting(mine.writings, id),
+      deleted: { ...mine.deleted, [id]: at },
+    };
+    takeInLibrary(mine, saveLocalLibrary(next));
   };
 
   /** Resolves to true when the export was copied instead of downloaded. */
@@ -874,7 +838,8 @@ export default function App() {
   const handleImportJson = (rawJson: string): boolean => {
     const parsed = parseImportedWriting(rawJson);
     if (!parsed) return false;
-    setSavedWritings((prev) => [parsed, ...prev]);
+    const { writings, deleted } = libraryRef.current;
+    saveLibrary({ writings: [parsed, ...writings], deleted });
     return true;
   };
 

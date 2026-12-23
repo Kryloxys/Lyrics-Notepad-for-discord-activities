@@ -136,6 +136,7 @@ export const LyricMonacoEditor = forwardRef<
     }>
   >([]);
   const isInternalShiftRef = useRef(false);
+  const isLoadingValueRef = useRef(false);
   const [isMounted, setIsMounted] = useState(false);
 
   const analysisRef = useRef<LyricAnalysisResult | null>(analysis);
@@ -528,7 +529,9 @@ export const LyricMonacoEditor = forwardRef<
     if (editor.getValue() !== target) {
       trackerMetaRef.current = [];
       trackerIdsRef.current = model.deltaDecorations(trackerIdsRef.current, []);
+      isLoadingValueRef.current = true;
       editor.setValue(target);
+      isLoadingValueRef.current = false;
       syncSelectionState(editor, editor.getSelection());
     }
   }, [externalVersion]);
@@ -681,7 +684,8 @@ export const LyricMonacoEditor = forwardRef<
         defaultValue={value}
         theme={theme === 'dark' ? 'cadence-dark' : 'cadence-light'}
         onChange={(val) => {
-          onChange(val ?? '');
+          // Not an edit. Reporting it could undo a newer version that is on its way.
+          if (!isLoadingValueRef.current) onChange(val ?? '');
         }}
         onMount={handleMount}
         options={{
