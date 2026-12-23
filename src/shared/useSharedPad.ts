@@ -99,14 +99,19 @@ export function useSharedPad(handlers: {
       let prompt: SharedPromptStore;
       let queue: TurnQueueStore;
       let isConnected = false;
+      // The connection itself can take half a minute to notice that the network is gone
+      const showOnline = () => {
+        const online = isConnected && navigator.onLine;
+        prompt.setOnline(online);
+        queue.setOnline(online);
+        if (entered) setStatus(online ? 'online' : 'reconnecting');
+      };
       const provider = new SharedPadProvider(
         doc,
         createSupabaseTransport(config.endpoint, config.publishableKey, room),
         (connected) => {
           if (stopped) return;
           isConnected = connected;
-          prompt.setOnline(connected);
-          queue.setOnline(connected);
           if (connected && !entered) {
             entered = true;
             window.clearTimeout(timer);
@@ -117,16 +122,14 @@ export function useSharedPad(handlers: {
             });
             handlersRef.current.onEnter(text.toString());
           }
-          if (entered) setStatus(connected ? 'online' : 'reconnecting');
+          showOnline();
         }
       );
       const { awareness } = provider;
       prompt = new SharedPromptStore(doc, awareness);
       queue = new TurnQueueStore(doc, awareness);
-      // The connection itself can take half a minute to notice that the network is gone
       const onNetworkChange = () => {
-        prompt.setOnline(isConnected && navigator.onLine);
-        queue.setOnline(isConnected && navigator.onLine);
+        showOnline();
         if (navigator.onLine) provider.catchUp();
       };
       window.addEventListener('offline', onNetworkChange);
