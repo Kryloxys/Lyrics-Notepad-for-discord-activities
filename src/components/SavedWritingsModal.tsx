@@ -63,9 +63,9 @@ export function SavedWritingsModal({
   const activeWriting =
     savedWritings.find((w) => w.id === activeSavedId) ?? null;
 
-  const [titleInput, setTitleInput] = useState(
-    activeWriting?.title ?? suggestedTitle
-  );
+  // Null until someone types, so a new suggestion never replaces a typed name
+  const [typedTitle, setTypedTitle] = useState<string | null>(null);
+  const titleInput = typedTitle ?? activeWriting?.title ?? suggestedTitle;
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -80,12 +80,12 @@ export function SavedWritingsModal({
 
   useEffect(() => {
     if (isOpen) {
-      setTitleInput(activeWriting?.title ?? suggestedTitle);
+      setTypedTitle(null);
       setEditingId(null);
       setConfirmDeleteId(null);
       setImportError(null);
     }
-  }, [isOpen, activeWriting?.title, suggestedTitle]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -102,8 +102,11 @@ export function SavedWritingsModal({
     e.preventDefault();
     if (activeWriting) {
       onUpdateActive(titleInput);
+      setTypedTitle(null);
     } else {
       onSaveAsNew(titleInput);
+      // A copy of the shared pad does not become the open writing, so its name stays
+      if (canOpenWriting) setTypedTitle(null);
     }
   };
 
@@ -198,7 +201,7 @@ export function SavedWritingsModal({
               id="writing-title-input"
               type="text"
               value={titleInput}
-              onChange={(e) => setTitleInput(e.target.value)}
+              onChange={(e) => setTypedTitle(e.target.value)}
               placeholder="Enter writing title..."
               className="flex-1 px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#12151C] border border-slate-200 dark:border-[#262E3D] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
             />
@@ -214,7 +217,10 @@ export function SavedWritingsModal({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onSaveAsNew(titleInput)}
+                    onClick={() => {
+                      onSaveAsNew(titleInput);
+                      setTypedTitle(null);
+                    }}
                     className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1E2430] cursor-pointer whitespace-nowrap"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -359,6 +365,7 @@ export function SavedWritingsModal({
                           onSubmit={(e) => {
                             e.preventDefault();
                             onRenameWriting(item.id, editingTitle);
+                            if (isActive) setTypedTitle(null);
                             setEditingId(null);
                           }}
                           className="flex items-center gap-2"
