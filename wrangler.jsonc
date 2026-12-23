@@ -27,8 +27,8 @@
     { "name": "PASS_LIMIT", "namespace_id": "52001", "simple": { "limit": 10, "period": 60 } }
   ],
   // Used by `wrangler preview`, which Cloudflare runs for every other branch. Nothing
-  // above except the files is shared with it. These two values belong to the separate
-  // Discord app for testing. While they are empty, test copies have no shared pad.
+  // above except the files is shared with it. Test copies are opened without Discord's
+  // signed note, so the server part is left off there: these two values stay empty.
   "previews": {
     "observability": { "enabled": false },
     "vars": {
