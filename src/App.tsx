@@ -884,15 +884,15 @@ export default function App() {
       style={keyboardHeight !== null ? { maxHeight: keyboardHeight } : undefined}
     >
       {/* Top Bar: 3-zone contract */}
-      <header className="hide-while-typing flex items-center justify-between gap-2 sm:gap-4 lg:gap-8 px-3 sm:px-4 lg:px-6 py-2 sm:py-3.5 bg-white dark:bg-[#0F1218] border-b border-slate-200 dark:border-[#1E2430] shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="hide-while-typing flex items-center justify-between gap-2 sm:gap-4 lg:gap-8 px-3 max-[360px]:px-2 sm:px-4 lg:px-6 py-2 sm:py-3.5 bg-white dark:bg-[#0F1218] border-b border-slate-200 dark:border-[#1E2430] shrink-0">
+        <div className="flex items-center gap-3 max-[360px]:flex-col max-[360px]:items-start max-[360px]:gap-0.5 min-w-0">
           <a
             href="#top"
             onClick={(e) => {
               e.preventDefault();
               editorRef.current?.focus();
             }}
-            className="font-display text-base leading-tight sm:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:whitespace-nowrap sm:shrink-0"
+            className="font-display text-base max-[360px]:text-sm leading-tight sm:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:whitespace-nowrap sm:shrink-0"
           >
             Rhymer’s Notepad
           </a>
@@ -923,7 +923,7 @@ export default function App() {
         </div>
 
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 max-[360px]:gap-1 sm:gap-2 shrink-0">
           <CloudSyncButton sync={cloudSync} />
 
           <button
@@ -932,7 +932,7 @@ export default function App() {
             disabled={isShared}
             aria-label="New blank page"
             title={isShared ? 'Go back to your own pad to start a new page' : 'New blank page'}
-            className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E2430] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 px-2.5 max-[360px]:px-2 sm:px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E2430] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
             <span className="hidden sm:inline">New</span>
@@ -942,12 +942,12 @@ export default function App() {
             type="button"
             onClick={handleSaveButtonClick}
             aria-label={isShared ? 'Save a copy of the shared pad' : 'Save writing'}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E2430] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 max-[360px]:px-2 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E2430] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {justSavedBanner ? (
               <>
                 <Check className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
-                Saved
+                <span className="max-[360px]:sr-only">Saved</span>
               </>
             ) : (
               <>
@@ -963,7 +963,7 @@ export default function App() {
             type="button"
             onClick={() => setIsSavedModalOpen(true)}
             aria-label={`Open saved writings (${savedWritings.length})`}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1E2430] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 max-[360px]:gap-1 px-3 max-[360px]:px-2 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1E2430] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FolderHeart className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Saved</span>
@@ -977,12 +977,12 @@ export default function App() {
             onClick={handleCopyLyrics}
             disabled={!lyrics.trim()}
             aria-label="Copy lyrics"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 hover:opacity-90 disabled:opacity-40 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 max-[360px]:px-2 py-2 text-xs font-medium rounded-lg bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 hover:opacity-90 disabled:opacity-40 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
           >
             {copiedLyrics ? (
               <>
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                Copied
+                <span className="max-[360px]:sr-only">Copied</span>
               </>
             ) : (
               <>
@@ -997,7 +997,7 @@ export default function App() {
             onClick={() => setAreToolsOpen((v) => !v)}
             aria-expanded={areToolsOpen}
             aria-label="Tools: rhyme modes, text size, beats and prompts"
-            className={`md:hidden inline-flex items-center px-2.5 py-2 rounded-lg border transition-colors shrink-0 cursor-pointer ${
+            className={`md:hidden inline-flex items-center px-2.5 max-[360px]:px-2 py-2 rounded-lg border transition-colors shrink-0 cursor-pointer ${
               areToolsOpen
                 ? 'border-amber-500 text-amber-600 dark:text-amber-400 bg-amber-500/10'
                 : 'border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-700 dark:text-slate-200'
