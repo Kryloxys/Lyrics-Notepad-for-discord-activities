@@ -84,6 +84,16 @@ export interface FreestyleSettings {
   dropSeconds: number;
 }
 
+/** Everything on screen in the prompt panel. Shared as a whole on the shared pad. */
+export interface FreestylePrompt extends FreestyleSettings {
+  topic: string;
+  words: string[];
+  /** Whether timed drops are on. */
+  running: boolean;
+  /** Changes whenever the countdown should start again. */
+  drop: string;
+}
+
 export const WORD_COUNT_OPTIONS = [1, 2, 3, 4, 5] as const;
 export const DROP_INTERVAL_OPTIONS = [0, 5, 8, 10, 15, 20, 30] as const;
 

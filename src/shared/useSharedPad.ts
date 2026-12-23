@@ -3,6 +3,7 @@ import type { editor } from 'monaco-editor/editor/editor.api';
 import type { Awareness } from 'y-protocols/awareness';
 import { SHARED_PAD_CONFIG } from './config';
 import { listPeople, type Person } from './people';
+import { SharedPromptStore } from './sharedPrompt';
 import { cleanName, readGuestName, roomNameFor, writeGuestName } from './room';
 
 const CONNECT_TIMEOUT_MS = 12_000;
@@ -10,6 +11,8 @@ const CONNECT_TIMEOUT_MS = 12_000;
 export interface SharedSession {
   /** Connects an editor to the shared text. Returns a function that disconnects it. */
   bindEditor: (target: editor.IStandaloneCodeEditor) => () => void;
+  /** The freestyle prompt everyone on the pad sees. */
+  prompt: SharedPromptStore;
 }
 
 export type SharedPadStatus = 'off' | 'connecting' | 'online' | 'reconnecting' | 'failed';
@@ -90,6 +93,7 @@ export function useSharedPad(handlers: {
 
       const doc = new Doc();
       const text = doc.getText('lyrics');
+      let prompt: SharedPromptStore;
       const provider = new SharedPadProvider(
         doc,
         createSupabaseTransport(config.endpoint, config.publishableKey, room),
@@ -100,6 +104,7 @@ export function useSharedPad(handlers: {
             window.clearTimeout(timer);
             setSession({
               bindEditor: (target) => bindEditor(target, text, provider.awareness),
+              prompt,
             });
             handlersRef.current.onEnter(text.toString());
           }
@@ -107,6 +112,7 @@ export function useSharedPad(handlers: {
         }
       );
       const { awareness } = provider;
+      prompt = new SharedPromptStore(doc, awareness);
       disconnect = () => {
         provider.destroy();
         doc.destroy();

@@ -1189,7 +1189,7 @@ export default function App() {
           {/* Hidden, not removed, so a beat keeps playing */}
           <div className="phone-tool hide-while-typing shrink-0">
             <BeatPlayerBar />
-            <FreestylePanel />
+            <FreestylePanel shared={sharedPad.session?.prompt ?? null} />
           </div>
 
           <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
