@@ -33,6 +33,7 @@ import {
   type InspectorTab,
 } from './components/RhymeInspector';
 import { SavedWritingsModal } from './components/SavedWritingsModal';
+import { UnsavedLyricsDialog } from './components/UnsavedLyricsDialog';
 import {
   addManualHighlightSpans,
   applyHighlightOverrides,
@@ -101,6 +102,9 @@ interface PrivatePage {
   suppressedHighlights: HighlightSpan[];
   activeSavedId: string | null;
 }
+
+/** What to do once unsaved lyrics are dealt with. */
+type NextPage = { kind: 'new' } | { kind: 'open'; id: string };
 
 const STORAGE_KEY_LYRICS = 'cadence.lyrics.v1';
 const STORAGE_KEY_THEME = 'cadence.theme.v1';
@@ -283,6 +287,8 @@ export default function App() {
     });
   const [copiedLyrics, setCopiedLyrics] = useState(false);
   const [isSavedModalOpen, setIsSavedModalOpen] = useState(false);
+  // Set while asking what to do with lyrics that were never saved
+  const [askedNextPage, setAskedNextPage] = useState<NextPage | null>(null);
   const [justSavedBanner, setJustSavedBanner] = useState(false);
   const [legalPage, setLegalPage] = useState<LegalPage | null>(() =>
     pageFromHash(window.location.hash)
@@ -469,6 +475,7 @@ export default function App() {
   const sharedPad = useSharedPad({
     onEnter: (sharedLyrics) => {
       setAsideRef.current = privatePageRef.current;
+      setAskedNextPage(null);
       setActiveSavedId(null);
       setFocusedGroupId(null);
       setAutoHighlightsEnabled(true);
@@ -617,17 +624,54 @@ export default function App() {
     }
   }, [mergedAnalysis, focusedGroupId]);
 
-  const handleNewPage = () => {
-    if (isShared) return;
-    setActiveSavedId(null);
+  const goToPage = (next: NextPage) => {
+    if (next.kind === 'open') {
+      // It may have been deleted while the question was on screen
+      const writing = savedWritingsRef.current.find((w) => w.id === next.id);
+      if (!writing) return;
+      setActiveSavedId(writing.id);
+      setMode(writing.mode);
+      setFilterStopwords(writing.filterStopwords);
+      setAutoHighlightsEnabled(writing.autoHighlightsEnabled);
+      setManualHighlights(writing.manualHighlights);
+      setSuppressedHighlights(writing.suppressedHighlights);
+      setLyrics(writing.lyrics);
+    } else {
+      setActiveSavedId(null);
+      setAutoHighlightsEnabled(true);
+      setManualHighlights([]);
+      setSuppressedHighlights([]);
+      setLyrics('');
+    }
     setFocusedGroupId(null);
-    setAutoHighlightsEnabled(true);
-    setManualHighlights([]);
-    setSuppressedHighlights([]);
-    setLyrics('');
     setLyricsVersion((v) => v + 1);
     editorRef.current?.focus();
   };
+
+  /** Goes to another page, but asks first if that would lose unsaved lyrics. */
+  const requestPage = (next: NextPage) => {
+    if (isShared) return;
+    if (lyrics.trim() && !activeSavedWriting) setAskedNextPage(next);
+    else goToPage(next);
+  };
+
+  const handleSaveFirst = () => {
+    if (!askedNextPage) return;
+    setAskedNextPage(null);
+    handleSaveAsNew(suggestedTitle);
+    goToPage(askedNextPage);
+  };
+
+  const handleDiscardLyrics = () => {
+    if (!askedNextPage) return;
+    setAskedNextPage(null);
+    goToPage(askedNextPage);
+  };
+
+  const handleKeepWriting = useCallback(() => {
+    setAskedNextPage(null);
+    editorRef.current?.focus();
+  }, []);
 
   const handleLyricsChange = (next: string) => {
     setLyrics(next);
@@ -790,20 +834,6 @@ export default function App() {
     flashSavedIndicator();
   };
 
-  const handleOpenWriting = (writing: SavedWriting) => {
-    if (isShared) return;
-    setActiveSavedId(writing.id);
-    setFocusedGroupId(null);
-    setMode(writing.mode);
-    setFilterStopwords(writing.filterStopwords);
-    setAutoHighlightsEnabled(writing.autoHighlightsEnabled);
-    setManualHighlights(writing.manualHighlights);
-    setSuppressedHighlights(writing.suppressedHighlights);
-    setLyrics(writing.lyrics);
-    setLyricsVersion((v) => v + 1);
-    editorRef.current?.focus();
-  };
-
   const handleRenameWriting = (id: string, nextTitle: string) => {
     setSavedWritings((prev) => renameSavedWriting(prev, id, nextTitle));
   };
@@ -932,7 +962,7 @@ export default function App() {
 
           <button
             type="button"
-            onClick={handleNewPage}
+            onClick={() => requestPage({ kind: 'new' })}
             disabled={isShared}
             aria-label="New blank page"
             title={isShared ? 'Go back to your own pad to start a new page' : 'New blank page'}
@@ -1407,7 +1437,7 @@ export default function App() {
         currentHighlightGroupCount={stats?.rhymeGroupCount ?? 0}
         onSaveAsNew={handleSaveAsNew}
         onUpdateActive={handleUpdateActive}
-        onOpenWriting={handleOpenWriting}
+        onOpenWriting={(writing) => requestPage({ kind: 'open', id: writing.id })}
         canOpenWriting={!isShared}
         onRenameWriting={handleRenameWriting}
         onDeleteWriting={handleDeleteWriting}
@@ -1415,6 +1445,13 @@ export default function App() {
         onExportCurrentHtml={handleExportCurrentHtml}
         onImportJson={handleImportJson}
         cloudSync={cloudSync}
+      />
+
+      <UnsavedLyricsDialog
+        isOpen={askedNextPage !== null}
+        onSaveFirst={handleSaveFirst}
+        onDiscard={handleDiscardLyrics}
+        onKeepWriting={handleKeepWriting}
       />
     </div>
   );
