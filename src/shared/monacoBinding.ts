@@ -1,7 +1,7 @@
 import * as monaco from 'monaco-editor/editor/editor.api';
 import * as Y from 'yjs';
 import type { Awareness } from 'y-protocols/awareness';
-import { cursorColorIndex } from './people';
+import { cursorColors } from './people';
 import { cleanName } from './room';
 import {
   applyLocalChanges,
@@ -88,11 +88,13 @@ export function bindEditor(
   const drawPeople = () => {
     const seen = new Set<number>();
     const decorations: monaco.editor.IModelDeltaDecoration[] = [];
+    const colors = cursorColors(awareness.getStates().keys());
     awareness.getStates().forEach((state, clientId) => {
       if (clientId === doc.clientID) return;
       const offsets = fromSharedSelection(text, state.selection);
       if (!offsets) return;
       seen.add(clientId);
+      const color = `shared-color-${colors.get(clientId)}`;
       const head = model.getPositionAt(offsets.head);
       if (offsets.anchor !== offsets.head) {
         decorations.push({
@@ -100,9 +102,7 @@ export function bindEditor(
             model.getPositionAt(Math.min(offsets.anchor, offsets.head)),
             model.getPositionAt(Math.max(offsets.anchor, offsets.head))
           ),
-          options: {
-            className: `shared-selection shared-color-${cursorColorIndex(clientId)}`,
-          },
+          options: { className: `shared-selection ${color}` },
         });
       }
       let caret = carets.get(clientId);
@@ -114,6 +114,7 @@ export function bindEditor(
       caret.update(
         head,
         cleanName(state.name) || 'Guest',
+        color,
         editor.getOption(monaco.editor.EditorOption.lineHeight)
       );
       editor.layoutContentWidget(caret);
@@ -210,20 +211,27 @@ class Caret implements monaco.editor.IContentWidget {
   private readonly node = document.createElement('div');
   private readonly label = document.createElement('span');
   private position: monaco.IPosition | null = null;
+  private color = '';
   private hideTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly clientId: number) {
-    this.node.className = `shared-caret shared-color-${cursorColorIndex(clientId)}`;
+    this.node.className = 'shared-caret';
     this.node.setAttribute('aria-hidden', 'true');
     this.label.className = 'shared-caret-name';
     this.node.append(this.label);
   }
 
-  update(position: monaco.IPosition, name: string, height: number): void {
+  update(position: monaco.IPosition, name: string, color: string, height: number): void {
     const moved = !this.position || !monaco.Position.equals(this.position, position);
     const active = moved || this.label.textContent !== name;
     this.position = position;
     this.node.style.height = `${height}px`;
+    if (this.color !== color) {
+      // Can change when people come and go. That alone does not bring the name tag back.
+      if (this.color) this.node.classList.remove(this.color);
+      this.node.classList.add(color);
+      this.color = color;
+    }
     this.label.textContent = name;
     if (!active) return;
     this.node.classList.remove('shared-caret-idle');
