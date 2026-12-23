@@ -90,6 +90,11 @@ export class SharedPadProvider {
     });
   }
 
+  /** Asks the others for anything missed while the network was down. */
+  catchUp(): void {
+    this.sendSync(true);
+  }
+
   /** Tells the others we left, then disconnects. */
   destroy(): void {
     if (this.destroyed) return;

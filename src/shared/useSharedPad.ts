@@ -94,11 +94,14 @@ export function useSharedPad(handlers: {
       const doc = new Doc();
       const text = doc.getText('lyrics');
       let prompt: SharedPromptStore;
+      let isConnected = false;
       const provider = new SharedPadProvider(
         doc,
         createSupabaseTransport(config.endpoint, config.publishableKey, room),
         (connected) => {
           if (stopped) return;
+          isConnected = connected;
+          prompt.setOnline(connected);
           if (connected && !entered) {
             entered = true;
             window.clearTimeout(timer);
@@ -113,7 +116,17 @@ export function useSharedPad(handlers: {
       );
       const { awareness } = provider;
       prompt = new SharedPromptStore(doc, awareness);
+      // The connection itself can take half a minute to notice that the network is gone
+      const onNetworkChange = () => {
+        prompt.setOnline(isConnected && navigator.onLine);
+        if (navigator.onLine) provider.catchUp();
+      };
+      window.addEventListener('offline', onNetworkChange);
+      window.addEventListener('online', onNetworkChange);
       disconnect = () => {
+        window.removeEventListener('offline', onNetworkChange);
+        window.removeEventListener('online', onNetworkChange);
+        prompt.setOnline(false);
         provider.destroy();
         doc.destroy();
       };

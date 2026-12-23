@@ -194,3 +194,19 @@ test('damaged messages are ignored', () => {
     console.warn = warn;
   }
 });
+
+test('catching up brings back what was lost while the network was down', async () => {
+  const net = new FakeNetwork();
+  // No repair checks, so only catching up can help
+  const [a, b] = [net.join({ syncInterval: 60_000 }), net.join({ syncInterval: 60_000 })];
+  net.mangle = () => {};
+  a.text.insert(0, 'from a ');
+  b.text.insert(0, 'from b ');
+  await new Promise((r) => setTimeout(r, 30));
+  net.mangle = (deliver) => deliver();
+  assert.equal(b.text.toString(), 'from b ');
+  a.provider.catchUp();
+  await until(() => agree(a, b) && a.text.length === 14);
+  a.provider.destroy();
+  b.provider.destroy();
+});

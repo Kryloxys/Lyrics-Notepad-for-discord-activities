@@ -140,6 +140,15 @@ export function pickTopic(rng: Rng = Math.random, current?: string | null): stri
   return pickDistinct(TOPICS, 1, rng, current ? [current] : [])[0];
 }
 
+/** A new value for `drop`. */
+export const newDrop = () => Math.random().toString(36).slice(2, 10);
+
+/** The same prompt with new words, which also starts the countdown again. */
+export function dealWords(prompt: FreestylePrompt): FreestylePrompt {
+  const { pool, wordCount, words } = prompt;
+  return { ...prompt, words: pickWords(pool, wordCount, Math.random, words), drop: newDrop() };
+}
+
 /** Text ready to paste into a Discord chat. */
 export function formatPrompt(topic: string | null, words: readonly string[]): string {
   const lines: string[] = [];

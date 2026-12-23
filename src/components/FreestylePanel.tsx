@@ -4,7 +4,9 @@ import { copyText } from '../platform/clipboard';
 import {
   DROP_INTERVAL_OPTIONS,
   WORD_COUNT_OPTIONS,
+  dealWords,
   formatPrompt,
+  newDrop,
   pickTopic,
   pickWords,
   readFreestyleSettings,
@@ -13,7 +15,7 @@ import {
   type FreestyleSettings,
   type WordPool,
 } from '../freestyle/prompts';
-import { TAKEOVER_MS, type SharedPromptStore } from '../shared/sharedPrompt';
+import type { SharedPromptStore } from '../shared/sharedPrompt';
 
 const OPEN_KEY = 'cadence.freestyle.open';
 
@@ -28,7 +30,6 @@ const selectClass =
 const buttonClass =
   'inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-md border border-slate-200 dark:border-[#262E3D] bg-white dark:bg-[#171C26] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1E2430] cursor-pointer whitespace-nowrap';
 
-const newDrop = () => Math.random().toString(36).slice(2, 10);
 const subscribeToNothing = () => () => {};
 const getNothing = () => null;
 
@@ -97,33 +98,26 @@ export function FreestylePanel({ shared }: { shared: SharedPromptStore | null })
   /** Deals new words and starts the countdown again. */
   const deal = useCallback(
     (patch: Partial<FreestyleSettings> = {}) => {
-      const { pool, wordCount, words: old } = { ...promptRef.current, ...patch };
-      change({ ...patch, words: pickWords(pool, wordCount, Math.random, old), drop: newDrop() });
+      change(dealWords({ ...promptRef.current, ...patch }));
     },
     [change]
   );
 
-  // Nobody on the pad has shared a prompt yet: offer mine, taking turns so that
-  // people who join together do not all do it.
-  const waiting = shared !== null && group === null;
-  useEffect(() => {
-    if (!waiting || !shared) return;
-    const timer = setTimeout(
-      () => shared.set({ ...promptRef.current, running: false }),
-      TAKEOVER_MS * (shared.turn() + 1)
-    );
-    return () => clearTimeout(timer);
-  }, [waiting, shared]);
+  // If nobody on the pad has shared a prompt yet, offer mine.
+  useEffect(
+    () => shared?.offerFirst(() => ({ ...promptRef.current, running: false })),
+    [shared]
+  );
 
-  // Timed word drops. On the shared pad they carry on while this panel is closed.
+  // Timed word drops for practice alone. On the shared pad, the pad deals them.
   const counting = running && dropSeconds > 0;
-  const dealing = counting && (open || group !== null);
+  const dealing = counting && open && !shared;
   useEffect(() => {
     if (!dealing) return;
     const wait = startedAt + dropSeconds * 1000 - Date.now();
-    const timer = setTimeout(() => deal(), Math.max(0, wait) + (shared ? shared.turn() * TAKEOVER_MS : 0));
+    const timer = setTimeout(() => deal(), Math.max(0, wait));
     return () => clearTimeout(timer);
-  }, [dealing, dropSeconds, startedAt, drop, deal, shared]);
+  }, [dealing, dropSeconds, startedAt, drop, deal]);
 
   const timedDrops = counting && open;
   useEffect(() => {
