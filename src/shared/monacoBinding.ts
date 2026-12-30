@@ -5,7 +5,7 @@ import { cursorColors } from './people';
 import { cleanName } from './room';
 import {
   applyLocalChanges,
-  caretPastList,
+  caretPastHashLines,
   fromSharedSelection,
   remoteChanges,
   toSharedSelection,
@@ -83,11 +83,11 @@ export function bindEditor(
     if (selection) awareness.setLocalStateField('selection', selection);
   };
 
-  const stepPastList = (changes: readonly TextChange[]) => {
+  const stepPastHashLines = (changes: readonly TextChange[]) => {
     const selection = editor.getSelection();
     if (!selection?.isEmpty()) return;
     const caret = model.getOffsetAt(selection.getPosition());
-    const next = caretPastList(caret, changes);
+    const next = caretPastHashLines(caret, changes);
     if (next === caret) return;
     editor.setPosition(model.getPositionAt(next));
     shareSelection();
@@ -155,7 +155,7 @@ export function bindEditor(
       }
       matchSharedText();
       restoreSelection(selectionBefore);
-      stepPastList(changes);
+      stepPastHashLines(changes);
     });
     drawPeople();
   };

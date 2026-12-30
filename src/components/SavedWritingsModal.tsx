@@ -17,7 +17,7 @@ import {
 import type { SavedWriting } from '../phonetics/storage';
 import type { DriveSyncState } from '../cloud/useDriveSync';
 import { IN_DISCORD } from '../discord/launch';
-import { isUseWordsLine } from '../freestyle/useWords';
+import { isHashLine } from '../freestyle/hashLines';
 import { describeSyncStatus } from './CloudSyncButton';
 
 interface SavedWritingsModalProps {
@@ -353,7 +353,7 @@ export function SavedWritingsModal({
                 const isConfirmingDelete = confirmDeleteId === item.id;
                 const lineCount = item.lyrics
                   .split(/\r?\n/)
-                  .filter((l) => l.trim().length > 0 && !isUseWordsLine(l)).length;
+                  .filter((l) => l.trim().length > 0 && !isHashLine(l)).length;
 
                 return (
                   <div

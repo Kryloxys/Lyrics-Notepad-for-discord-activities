@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { HASH_TAGS } from '../freestyle/hashLines';
 import { dictionary as cmuRawDictionary } from 'cmu-pronouncing-dictionary';
 import { analyzeLyrics, buildParsedDictionary } from './engine';
 import { applyHighlightOverrides } from './overrides';
@@ -106,10 +107,11 @@ test('portable JSON export/import round-trips highlights safely and HTML export 
   assert.ok(html.includes('pale'));
 });
 
-test('a #use-words line is saved, but not used as a title or put in the HTML export', () => {
-  const lyrics = '#use-words [shadows, noodles]\nChasing pale shadows\nTracing old echoes';
+test('# lines are saved, but not used as a title or put in the HTML export', () => {
+  const tags = HASH_TAGS.map(({ tag }) => `#${tag} [shadows, noodles]`).join('\n');
+  const lyrics = `${tags}\nChasing pale shadows\nTracing old echoes`;
   assert.equal(suggestWritingTitle(lyrics), 'Chasing pale shadows');
-  assert.equal(suggestWritingTitle('#use-words [shadows]', 2), 'Untitled 3');
+  assert.equal(suggestWritingTitle(tags, 2), 'Untitled 3');
 
   const draft = {
     title: '',
@@ -118,7 +120,7 @@ test('a #use-words line is saved, but not used as a title or put in the HTML exp
     filterStopwords: true,
     autoHighlightsEnabled: false,
     manualHighlights: [
-      { id: 'm1', lineNumber: 2, startColumn: 9, endColumn: 13, text: 'pale', colorIndex: 0 },
+      { id: 'm1', lineNumber: HASH_TAGS.length + 1, startColumn: 9, endColumn: 13, text: 'pale', colorIndex: 0 },
     ],
     suppressedHighlights: [],
   };
@@ -128,7 +130,7 @@ test('a #use-words line is saved, but not used as a title or put in the HTML exp
   const dict = buildParsedDictionary(cmuRawDictionary);
   const merged = applyHighlightOverrides(analyzeLyrics(dict, lyrics), saved.manualHighlights, [], false);
   const html = renderHighlightedHtml(saved.title, lyrics, merged);
-  assert.ok(!html.includes('#use-words'));
+  for (const { tag } of HASH_TAGS) assert.ok(!html.includes(`#${tag}`));
   assert.ok(!html.includes('noodles'));
   assert.match(html, /<div class="line">Chasing <mark [^>]*>pale<\/mark> shadows<\/div>/);
   assert.ok(html.includes('<div class="line">Tracing old echoes</div>'));

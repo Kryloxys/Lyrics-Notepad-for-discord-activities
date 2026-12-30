@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dictionary as cmuRawDictionary } from 'cmu-pronouncing-dictionary';
+import { HASH_TAGS } from '../freestyle/hashLines';
 import {
   analyzeLyrics,
   buildParsedDictionary,
@@ -203,24 +204,55 @@ test('combined internal + multi-syllable mode detects per-slot 2-word vowel chai
   );
 });
 
-test('a #use-words line adds no lines, words, syllables or rhymes', () => {
+test('# lines add no lines, words, syllables or rhymes', () => {
   const dict = buildParsedDictionary(SAMPLE_RAW_DICT);
   const verse = 'Chasing the light\nInto the midnight';
   const plain = analyzeLyrics(dict, verse);
-  const listed = analyzeLyrics(dict, `#use-words [satellite, tonight]\n${verse}`);
+  const tags = HASH_TAGS.map(({ tag }) => `#${tag} [satellite, tonight]`).join('\n');
+  const listed = analyzeLyrics(dict, `${tags}\n${verse}`);
+  const [first, second] = [HASH_TAGS.length + 1, HASH_TAGS.length + 2];
 
   const { lineCount: _all, elapsedMs: _ms, ...counts } = plain.stats;
   const { lineCount: _all2, elapsedMs: _ms2, ...listedCounts } = listed.stats;
   assert.deepEqual(listedCounts, counts);
   assert.deepEqual(listed.tokens.map((t) => [t.word, t.lineNumber]), [
-    ['Chasing', 2],
-    ['the', 2],
-    ['light', 2],
-    ['Into', 3],
-    ['the', 3],
-    ['midnight', 3],
+    ['Chasing', first],
+    ['the', first],
+    ['light', first],
+    ['Into', second],
+    ['the', second],
+    ['midnight', second],
   ]);
 
   // Other lines that start with # are ordinary lyrics
   assert.equal(analyzeLyrics(dict, '# light').stats.wordCount, 1);
+});
+
+test('an analysis says which #rhyme-with words a line ends in a rhyme for', () => {
+  const dict = buildParsedDictionary(cmuRawDictionary);
+  const rhymed = (text: string) => Object.fromEntries(analyzeLyrics(dict, text).rhymeWith);
+
+  assert.deepEqual(rhymed('#rhyme-with [Night, gold]\nInto the light'), { night: true, gold: false });
+  assert.deepEqual(rhymed('Growing old!\n#rhyme-with gold\n#rhyme-with night'), { gold: true, night: false });
+  // Only the end of a line counts, and the word itself is no rhyme
+  assert.deepEqual(rhymed('#rhyme-with night\nThe light went out'), { night: false });
+  assert.deepEqual(rhymed('#rhyme-with night\nAll NIGHT,'), { night: false });
+  // Nor do section headers and other # lines
+  assert.deepEqual(rhymed('#rhyme-with night\n[Light]\n#note light\n#use-words light'), { night: false });
+  assert.deepEqual(rhymed('#rhyme-with night\n#blessed light'), { night: true });
+  // Any pronunciation will do
+  assert.deepEqual(rhymed('#rhyme-with read\nSo red\n#rhyme-with seed\nI read'), { read: true, seed: true });
+  // The near rhymes across two words that the editor highlights
+  assert.deepEqual(rhymed('#rhyme-with needy\nAll you need me'), { needy: true });
+  // Same vowel only is not enough
+  assert.deepEqual(rhymed('#rhyme-with night\nAll the time'), { night: false });
+  // Several words rhyme by their end; accents and curly apostrophes do not matter
+  assert.deepEqual(rhymed('#rhyme-with [ferris wheel, can’t]\nWhat I feel\nMy aunt'), {
+    'ferris wheel': true,
+    "can't": true,
+  });
+  assert.deepEqual(rhymed('#rhyme-with ferris wheel,\nBig wheel'), { 'ferris wheel': false });
+  // No answer for what has no sound here
+  assert.deepEqual(rhymed('#rhyme-with 99, ночь\nLight'), {});
+  assert.deepEqual(rhymed('Light\nNight'), {});
 });

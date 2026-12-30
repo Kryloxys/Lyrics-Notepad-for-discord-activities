@@ -49,6 +49,8 @@ function shouldPrecache(file: string, dictionaryFile: string): boolean {
   if (file === '_headers') return false;
   // Source maps, and the promo video that the app never loads.
   if (file.endsWith('.map') || file.endsWith('.mp4')) return false;
+  // Monaco's icon font. The # menu brings it along, but shows no icons.
+  if (/^assets\/codicon-.*\.ttf$/.test(file)) return false;
   // The dictionary is cached by the phonetic worker in its own cache.
   if (file === `assets/${dictionaryFile}`) return false;
   // AI Studio screenshots are not part of the app.

@@ -18,7 +18,7 @@ import {
 import { useKeyboardOpen } from './hooks/useKeyboardOpen';
 import { BeatPlayerBar } from './components/BeatPlayerBar';
 import { FreestylePanel } from './components/FreestylePanel';
-import { stripUseWords } from './freestyle/useWords';
+import { stripHashLines } from './freestyle/hashLines';
 import { copyText } from './platform/clipboard';
 import { IN_DISCORD } from './discord/launch';
 import { AppFooter } from './components/AppFooter';
@@ -635,7 +635,7 @@ export default function App() {
     setLyrics(next);
   };
 
-  const lyricsToCopy = useMemo(() => stripUseWords(lyrics), [lyrics]);
+  const lyricsToCopy = useMemo(() => stripHashLines(lyrics), [lyrics]);
 
   const handleCopyLyrics = async () => {
     if (!lyricsToCopy.trim()) return;
@@ -1197,7 +1197,7 @@ export default function App() {
             <BeatPlayerBar />
             <FreestylePanel
               shared={sharedPad.session?.prompt ?? null}
-              onPutInPad={(words) => editorRef.current?.setUseWords(words)}
+              onPutInPad={(topic, words) => editorRef.current?.putPromptInPad(topic, words)}
             />
           </div>
 

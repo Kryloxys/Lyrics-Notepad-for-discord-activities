@@ -8,7 +8,16 @@ import {
 import Editor, { loader, type OnMount } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor/editor/editor.api';
 import editorWorker from 'monaco-editor/editor/editor.worker?worker';
-import { placeUseWords, readUseWords } from '../freestyle/useWords';
+import {
+  isHashLine,
+  placePrompt,
+  readBarCount,
+  readHashMarks,
+  readSyllableRange,
+  syllableVerdict,
+  type HashMark,
+} from '../freestyle/hashLines';
+import { HASH_MENU_OPTIONS, registerHashMenu } from '../freestyle/hashMenu';
 import type { TargetHighlightInput } from '../phonetics/overrides';
 import type { SharedSession } from '../shared/useSharedPad';
 import type {
@@ -31,8 +40,8 @@ loader.config({ monaco });
 export interface LyricMonacoHandle {
   revealRange: (lineNumber: number, startColumn: number, endColumn: number) => void;
   insertWord: (word: string) => void;
-  /** Writes the `#use-words` list, over the one that is there. */
-  setUseWords: (words: string[]) => void;
+  /** Writes the `#topic` and `#use-words` lines, over the ones that are there. */
+  putPromptInPad: (topic: string, words: string[]) => void;
   focus: () => void;
 }
 
@@ -61,6 +70,14 @@ interface LyricMonacoEditorProps {
   onClearAllHighlights: () => void;
 }
 
+const HASH_MARK_CLASSES: Record<HashMark['kind'], string> = {
+  todo: 'hash-todo',
+  done: 'hash-done',
+  avoid: 'hash-avoid',
+  topic: 'hash-topic',
+  note: 'hash-note',
+};
+
 let themesRegistered = false;
 function ensureCadenceThemes(m: typeof monaco) {
   if (themesRegistered) return;
@@ -81,6 +98,13 @@ function ensureCadenceThemes(m: typeof monaco) {
       'editor.selectionBackground': '#F59E0B33',
       'editor.inactiveSelectionBackground': '#F59E0B1A',
       'editorGutter.background': '#0F1218',
+      'editorSuggestWidget.background': '#171C26',
+      'editorSuggestWidget.border': '#334155',
+      'editorSuggestWidget.foreground': '#CBD5E1',
+      'editorSuggestWidget.selectedBackground': '#2A3345',
+      'editorSuggestWidget.selectedForeground': '#F8FAFC',
+      'editorSuggestWidget.highlightForeground': '#FBBF24',
+      'editorSuggestWidget.focusHighlightForeground': '#FBBF24',
     },
   });
 
@@ -99,6 +123,13 @@ function ensureCadenceThemes(m: typeof monaco) {
       'editor.selectionBackground': '#F59E0B33',
       'editor.inactiveSelectionBackground': '#F59E0B1A',
       'editorGutter.background': '#FFFFFF',
+      'editorSuggestWidget.background': '#FFFFFF',
+      'editorSuggestWidget.border': '#CBD5E1',
+      'editorSuggestWidget.foreground': '#334155',
+      'editorSuggestWidget.selectedBackground': '#FEF3C7',
+      'editorSuggestWidget.selectedForeground': '#0F172A',
+      'editorSuggestWidget.highlightForeground': '#B45309',
+      'editorSuggestWidget.focusHighlightForeground': '#B45309',
     },
   });
 }
@@ -130,7 +161,7 @@ export const LyricMonacoEditor = forwardRef<
 ) {
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const decorationsRef = useRef<monaco.editor.IEditorDecorationsCollection | null>(null);
-  const useWordsDecorationsRef = useRef<monaco.editor.IEditorDecorationsCollection | null>(null);
+  const hashDecorationsRef = useRef<monaco.editor.IEditorDecorationsCollection | null>(null);
   const trackerIdsRef = useRef<string[]>([]);
   const trackerMetaRef = useRef<
     Array<{
@@ -153,6 +184,7 @@ export const LyricMonacoEditor = forwardRef<
   const onRequestRemoveSelectionRef = useRef(onRequestRemoveSelection);
   const onClearAllHighlightsRef = useRef(onClearAllHighlights);
   const hoverDisposableRef = useRef<monaco.IDisposable | null>(null);
+  const hashMenuDisposableRef = useRef<monaco.IDisposable | null>(null);
   const actionDisposableRef = useRef<monaco.IDisposable | null>(null);
   const clearAllDisposableRef = useRef<monaco.IDisposable | null>(null);
   const latestValueRef = useRef<string>(value);
@@ -202,20 +234,29 @@ export const LyricMonacoEditor = forwardRef<
       ]);
       editor.focus();
     },
-    setUseWords(words: string[]) {
+    putPromptInPad(topic: string, words: string[]) {
       const editor = editorRef.current;
       const model = editor?.getModel();
       if (!editor || !model) return;
-      const { lineNumber, endColumn, text } = placeUseWords(model.getValue(), words);
-      const range = new monaco.Range(lineNumber, 1, lineNumber, endColumn);
-      // Writing the same list again would only add an undo step that does nothing
-      if (model.getValueInRange(range) !== text) {
+      // Writing the same lines again would only add an undo step that does nothing
+      const edits = placePrompt(model.getValue(), topic, words);
+      if (edits.length > 0) {
         editor.pushUndoStop();
-        editor.executeEdits('cadence-use-words', [{ range, text, forceMoveMarkers: true }]);
+        editor.executeEdits(
+          'cadence-put-prompt',
+          edits.map(({ lineNumber, startColumn, endColumn, text }) => ({
+            range: new monaco.Range(lineNumber, startColumn, lineNumber, endColumn),
+            text,
+            forceMoveMarkers: true,
+          }))
+        );
         editor.pushUndoStop();
       }
-      // The list may be scrolled out of view. Typing scrolls back to the cursor.
-      editor.revealLineInCenterIfOutsideViewport(lineNumber, monaco.editor.ScrollType.Smooth);
+      // They may be scrolled out of view. Typing scrolls back to the cursor.
+      editor.revealLineInCenterIfOutsideViewport(
+        model.getLinesContent().findIndex(isHashLine) + 1,
+        monaco.editor.ScrollType.Smooth
+      );
       editor.focus();
     },
     focus() {
@@ -355,23 +396,36 @@ export const LyricMonacoEditor = forwardRef<
     trackerIdsRef.current = model.deltaDecorations(trackerIdsRef.current, decs);
   };
 
-  /** Red for the listed words still to use, crossed out for the used ones. */
-  const paintUseWords = (model: monaco.editor.ITextModel) => {
-    useWordsDecorationsRef.current?.set(
-      readUseWords(model.getValue()).map((word) => ({
-        range: new monaco.Range(
-          word.lineNumber,
-          word.startColumn,
-          word.lineNumber,
-          word.endColumn
-        ),
+  /** Marks the # lines and what they are about. Syllable ranges are in `applyDecorations`. */
+  const paintHashLines = (model: monaco.editor.ITextModel) => {
+    const text = model.getValue();
+    const stickiness = monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges;
+    const decorations: monaco.editor.IModelDeltaDecoration[] = readHashMarks(
+      text,
+      analysisRef.current?.rhymeWith
+    ).map((mark) => ({
+      range: new monaco.Range(mark.lineNumber, mark.startColumn, mark.lineNumber, mark.endColumn),
+      options: { inlineClassName: HASH_MARK_CLASSES[mark.kind], stickiness },
+    }));
+
+    const bars = readBarCount(text);
+    if (bars) {
+      const column = model.getLineMaxColumn(bars.lineNumber);
+      decorations.push({
+        range: new monaco.Range(bars.lineNumber, column, bars.lineNumber, column),
         options: {
-          inlineClassName: word.used ? 'use-word-used' : 'use-word-unused',
-          stickiness:
-            monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
+          showIfCollapsed: true,
+          after: {
+            content: `  ${bars.count} / ${bars.target}`,
+            inlineClassName: bars.count >= bars.target ? 'hash-bars hash-bars-done' : 'hash-bars',
+            inlineClassNameAffectsLetterSpacing: true,
+            cursorStops: monaco.editor.InjectedTextCursorStops.None,
+          },
+          stickiness,
         },
-      }))
-    );
+      });
+    }
+    hashDecorationsRef.current?.set(decorations);
   };
 
   const handleMount: OnMount = (editor, monacoInstance) => {
@@ -380,11 +434,11 @@ export const LyricMonacoEditor = forwardRef<
     editorRef.current = editor;
     setIsMounted(true);
     decorationsRef.current = editor.createDecorationsCollection([]);
-    useWordsDecorationsRef.current = editor.createDecorationsCollection([]);
+    hashDecorationsRef.current = editor.createDecorationsCollection([]);
 
     const model = editor.getModel();
     if (model) {
-      paintUseWords(model);
+      paintHashLines(model);
       syncTrackerDecorations(
         model,
         manualHighlightsRef.current,
@@ -411,7 +465,7 @@ export const LyricMonacoEditor = forwardRef<
       const currentModel = editor.getModel();
       if (!currentModel) return;
 
-      paintUseWords(currentModel);
+      paintHashLines(currentModel);
 
       if (trackerIdsRef.current.length > 0) {
         const nextManual: ManualHighlight[] = [];
@@ -558,6 +612,9 @@ export const LyricMonacoEditor = forwardRef<
       }
     );
 
+    hashMenuDisposableRef.current?.dispose();
+    hashMenuDisposableRef.current = registerHashMenu(editor);
+
     applyDecorations(editor, analysisRef.current, focusedGroupId, showSyllableMargins);
     syncSelectionState(editor, editor.getSelection());
   };
@@ -609,9 +666,16 @@ export const LyricMonacoEditor = forwardRef<
     syncSelectionState(editor, editor.getSelection());
   }, [analysis, focusedGroupId, showSyllableMargins]);
 
+  // The analysis says which #rhyme-with words have their rhyme
+  useEffect(() => {
+    const model = editorRef.current?.getModel();
+    if (model) paintHashLines(model);
+  }, [analysis?.rhymeWith]);
+
   useEffect(() => {
     return () => {
       hoverDisposableRef.current?.dispose();
+      hashMenuDisposableRef.current?.dispose();
       actionDisposableRef.current?.dispose();
       clearAllDisposableRef.current?.dispose();
     };
@@ -669,11 +733,18 @@ export const LyricMonacoEditor = forwardRef<
       }
     }
 
-    // 2. Section header styling + optional line-end syllable counters
+    // 2. Section header styling + optional line-end syllable counters, which also say
+    // what is outside the #syllables range
+    const syllableRange = readSyllableRange(currentAnalysis.lines.map((line) => line.text));
     for (const lineInfo of currentAnalysis.lines) {
       if (lineInfo.lineNumber > lineCount) continue;
       const maxCol = model.getLineMaxColumn(lineInfo.lineNumber);
       const trimmed = lineInfo.text.trim();
+      // The analysis can be of a slightly older text. Do not blame the wrong line.
+      const verdict =
+        syllableRange && lineInfo.text === model.getLineContent(lineInfo.lineNumber)
+          ? syllableVerdict(syllableRange, lineInfo.syllables)
+          : null;
 
       if (/^\[[^\]]+\]$/.test(trimmed)) {
         decorations.push({
@@ -689,7 +760,18 @@ export const LyricMonacoEditor = forwardRef<
               monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
           },
         });
-      } else if (showMargins && lineInfo.wordCount > 0) {
+      } else if ((showMargins || verdict) && lineInfo.wordCount > 0) {
+        if (verdict) {
+          decorations.push({
+            // The whole line, so that every row of a wrapped line gets the edge
+            range: new monaco.Range(lineInfo.lineNumber, 1, lineInfo.lineNumber, maxCol),
+            options: {
+              linesDecorationsClassName: 'hash-off-range-edge',
+              stickiness:
+                monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
+            },
+          });
+        }
         decorations.push({
           range: new monaco.Range(
             lineInfo.lineNumber,
@@ -701,8 +783,10 @@ export const LyricMonacoEditor = forwardRef<
             showIfCollapsed: true,
             after: {
               // Spaced with text, not CSS padding, which would push the cursor away
-              content: `    ${lineInfo.syllables} syl`,
-              inlineClassName: 'cadence-line-syllables',
+              content: `    ${lineInfo.syllables} syl${verdict ? `, ${verdict}` : ''}`,
+              inlineClassName: verdict
+                ? 'cadence-line-syllables hash-off-range'
+                : 'cadence-line-syllables',
               inlineClassNameAffectsLetterSpacing: true,
               cursorStops: monaco.editor.InjectedTextCursorStops.None,
             },
@@ -746,9 +830,7 @@ export const LyricMonacoEditor = forwardRef<
           folding: false,
           overviewRulerBorder: false,
           hideCursorInOverviewRuler: true,
-          quickSuggestions: false,
-          suggestOnTriggerCharacters: false,
-          wordBasedSuggestions: 'off',
+          ...HASH_MENU_OPTIONS,
           parameterHints: { enabled: false },
           tabSize: 2,
           smoothScrolling: true,

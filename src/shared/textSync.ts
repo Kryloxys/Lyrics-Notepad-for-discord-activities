@@ -1,5 +1,5 @@
 import * as Y from 'yjs';
-import { isUseWordsLine } from '../freestyle/useWords';
+import { isHashLine } from '../freestyle/hashLines';
 
 /** The part of a Monaco content change that matters here. */
 export interface TextChange {
@@ -42,14 +42,18 @@ export function remoteChanges(delta: Y.YTextEvent['delta']): TextChange[] {
 }
 
 /**
- * Where a caret belongs after shared changes. A `#use-words` list put in at the caret
- * goes above it: letters typed in front of the list would stop it being one.
+ * Where a caret belongs after shared changes. # lines, such as a `#use-words` list, that
+ * are put in at the caret go above it: letters typed in front of one would break it.
  */
-export function caretPastList(caret: number, changes: readonly TextChange[]): number {
-  const list = changes.find((c) => c.rangeOffset === caret && isUseWordsLine(c.text))?.text;
-  if (!list) return caret;
-  const lineBreak = list.indexOf('\n');
-  return caret + (lineBreak < 0 ? list.length : lineBreak + 1);
+export function caretPastHashLines(caret: number, changes: readonly TextChange[]): number {
+  for (const { rangeOffset, text } of changes) {
+    if (rangeOffset !== caret) continue;
+    const lines = text.split('\n');
+    const firstOther = lines.findIndex((line) => !isHashLine(line));
+    if (firstOther < 0) return caret + text.length;
+    if (firstOther > 0) return caret + lines.slice(0, firstOther).join('\n').length + 1;
+  }
+  return caret;
 }
 
 export interface SharedSelection {

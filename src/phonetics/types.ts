@@ -88,6 +88,8 @@ export interface LyricAnalysisResult {
   rhymeGroups: RhymeGroup[];
   lines: LineAnalysis[];
   stats: AnalysisStats;
+  /** For each `#rhyme-with` word (as its key): whether a line ends in a rhyme for it. */
+  rhymeWith: Map<string, boolean>;
 }
 
 export interface RhymeSuggestion {

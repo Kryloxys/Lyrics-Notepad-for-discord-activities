@@ -43,7 +43,7 @@ export function FreestylePanel({
   onPutInPad,
 }: {
   shared: SharedPromptStore | null;
-  onPutInPad: (words: string[]) => void;
+  onPutInPad: (topic: string, words: string[]) => void;
 }) {
   const [open, setOpen] = useState(() => {
     try {
@@ -228,9 +228,9 @@ export function FreestylePanel({
 
         <button
           type="button"
-          onClick={() => onPutInPad(words)}
+          onClick={() => onPutInPad(topic, words)}
           className={buttonClass}
-          title="List these words at the top of your lyrics. They get crossed out as you use them."
+          title="Put the topic and words at the top of your lyrics. The words get crossed out as you use them."
         >
           <ListPlus className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
           Put in pad

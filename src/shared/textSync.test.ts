@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as Y from 'yjs';
 import {
   applyLocalChanges,
-  caretPastList,
+  caretPastHashLines,
   fromSharedSelection,
   remoteChanges,
   toSharedSelection,
@@ -61,15 +61,24 @@ test('carets at the very start and end survive, and bad data is refused', () => 
   }
 });
 
-test('a caret where someone puts a #use-words list ends up after it', () => {
+test('a caret where someone puts # lines ends up after them', () => {
   const insert = (rangeOffset: number, text: string) => ({ rangeOffset, rangeLength: 0, text });
   const list = '#use-words [a, b]';
-  assert.equal(caretPastList(0, [insert(0, `${list}\n`)]), list.length + 1);
-  assert.equal(caretPastList(0, [insert(0, `${list}\nOne`)]), list.length + 1);
+  assert.equal(caretPastHashLines(0, [insert(0, `${list}\n`)]), list.length + 1);
+  assert.equal(caretPastHashLines(0, [insert(0, `${list}\nOne`)]), list.length + 1);
   // Replacing the list a caret was on
-  assert.equal(caretPastList(4, [{ rangeOffset: 4, rangeLength: 9, text: '' }, insert(4, list)]), 4 + list.length);
-  assert.equal(caretPastList(3, [insert(0, `${list}\n`)]), 3);
-  assert.equal(caretPastList(0, [insert(0, 'Hello\n')]), 0);
+  assert.equal(
+    caretPastHashLines(4, [{ rangeOffset: 4, rangeLength: 9, text: '' }, insert(4, list)]),
+    4 + list.length
+  );
+  assert.equal(caretPastHashLines(3, [insert(0, `${list}\n`)]), 3);
+  assert.equal(caretPastHashLines(0, [insert(0, 'Hello\n')]), 0);
+  // A topic and words put in together, and the other tags
+  const both = `#topic [x]\n${list}\n`;
+  assert.equal(caretPastHashLines(0, [insert(0, both)]), both.length);
+  assert.equal(caretPastHashLines(0, [insert(0, '#note one\n#bars 4')]), '#note one\n#bars 4'.length);
+  // A list put in under the line the caret is on
+  assert.equal(caretPastHashLines(10, [insert(10, `\n${list}`)]), 10);
 });
 
 test('undo only affects your own edits', () => {

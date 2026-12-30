@@ -1,4 +1,4 @@
-import { isUseWordsLine } from '../freestyle/useWords';
+import { isHashLine, isLyricLine, plainText, readWordList } from '../freestyle/hashLines';
 import type {
   AnalysisStats,
   LineAnalysis,
@@ -541,8 +541,8 @@ export function tokenizeLyrics(
     const line = lineTexts[lineIdx];
     const lineNumber = lineIdx + 1;
 
-    // Ignore section headers like [Chorus] or [Verse 1], and #use-words lists
-    if (/^\s*\[[^\]]+\]\s*$/.test(line) || isUseWordsLine(line)) {
+    // Ignore section headers like [Chorus] or [Verse 1], and # lines like #use-words
+    if (/^\s*\[[^\]]+\]\s*$/.test(line) || isHashLine(line)) {
       continue;
     }
 
@@ -1257,7 +1257,37 @@ export function analyzeLyrics(
     rhymeGroups: activeGroups,
     lines,
     stats,
+    rhymeWith: checkRhymeWith(dict, lineTexts),
   };
+}
+
+/**
+ * For each `#rhyme-with` word: whether a lyric line ends in a rhyme for it. Two texts
+ * rhyme if the End rhymes mode puts their ends in one group. Words that have no sound
+ * in the dictionary's alphabet are left out.
+ */
+function checkRhymeWith(
+  dict: ParsedDictionary,
+  lineTexts: readonly string[]
+): Map<string, boolean> {
+  const wanted = new Set(readWordList(lineTexts, 'rhyme-with').map(({ key }) => key));
+  if (wanted.size === 0) return new Map();
+  const lyrics = Array.from(new Set(lineTexts.filter(isLyricLine).map(plainText)));
+
+  const answers = new Map<string, boolean>();
+  for (const word of wanted) {
+    if (tokenizeLyrics(dict, word).tokens.length === 0) continue;
+    const rhymed = lyrics.some((line) => {
+      const [a, b] = analyzeLyrics(dict, `${word}\n${line}`, { mode: 'end' }).lines;
+      return (
+        a.endRhymeGroupId !== null &&
+        a.endRhymeGroupId === b.endRhymeGroupId &&
+        normalizeToken(a.endWord!) !== normalizeToken(b.endWord!)
+      );
+    });
+    answers.set(word, rhymed);
+  }
+  return answers;
 }
 
 export function findRhymesForWord(

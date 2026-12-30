@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { HASH_TAGS } from '../freestyle/hashLines';
 import { dictionary as cmuRawDictionary } from 'cmu-pronouncing-dictionary';
 import { analyzeLyrics, buildParsedDictionary } from './engine';
 import {
@@ -158,13 +159,15 @@ test('parseLyricSections supports [Section] headers and blank-line stanzas for s
   assert.equal(clearedAll.stats.rhymingWordCount, 0);
 });
 
-test('parseLyricSections leaves #use-words lines out of sections', () => {
-  const list = '#use-words [shield, noodles]';
-  const [stanza, ...others] = parseLyricSections(`${list}\nOne\n${list}\nTwo`);
-  assert.equal(others.length, 0);
-  assert.equal(stanza.startLine, 2);
-  assert.deepEqual(stanza.spans.map((s) => s.text), ['One', 'Two']);
+test('parseLyricSections leaves # lines out of sections', () => {
+  for (const { tag } of HASH_TAGS) {
+    const line = `#${tag} [8, noodles]`;
+    const [stanza, ...others] = parseLyricSections(`${line}\nOne\n${line}\nTwo`);
+    assert.equal(others.length, 0);
+    assert.equal(stanza.startLine, 2);
+    assert.deepEqual(stanza.spans.map((s) => s.text), ['One', 'Two']);
 
-  const sections = parseLyricSections(`${list}\n[Verse 1]\nOne`);
-  assert.deepEqual(sections.map((s) => s.label), ['Verse 1']);
+    const sections = parseLyricSections(`${line}\n[Verse 1]\nOne`);
+    assert.deepEqual(sections.map((s) => s.label), ['Verse 1']);
+  }
 });

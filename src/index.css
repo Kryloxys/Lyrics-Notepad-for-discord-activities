@@ -200,8 +200,10 @@
   color: #94a3b8 !important;
 }
 
-/* Words on a #use-words line: red until the lyrics have them, then crossed out */
-.use-word-unused {
+/* # lines: words still to use or rhyme with are red, then crossed out. Words to avoid
+   are red where they are used, underlined to tell them from a rhyme family. */
+.hash-todo,
+.hash-avoid {
   border-radius: 5px;
   padding: 2px 0;
   background-color: rgba(220, 38, 38, 0.16);
@@ -209,19 +211,80 @@
   color: #991b1b !important;
 }
 
-.dark .use-word-unused {
+.dark .hash-todo,
+.dark .hash-avoid {
   background-color: rgba(239, 68, 68, 0.32);
   box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.32);
   color: #fecaca !important;
 }
 
-.use-word-used {
+.hash-avoid {
+  text-decoration: underline wavy 1px;
+  text-underline-offset: 3px;
+}
+
+.hash-done,
+.hash-note {
   color: #64748b !important;
+}
+
+.dark .hash-done,
+.dark .hash-note {
+  color: #94a3b8 !important;
+}
+
+.hash-done {
   text-decoration: line-through;
 }
 
-.dark .use-word-used {
+.hash-topic {
+  border-radius: 5px;
+  padding: 2px 0;
+  background-color: rgba(148, 163, 184, 0.28);
+  box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.28);
+  font-weight: 700;
+}
+
+.hash-bars {
+  color: #64748b !important;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.dark .hash-bars {
   color: #94a3b8 !important;
+}
+
+.hash-bars-done {
+  color: #15803d !important;
+}
+
+.dark .hash-bars-done {
+  color: #4ade80 !important;
+}
+
+/* Lines outside the #syllables range */
+.hash-off-range {
+  color: #c2410c !important;
+}
+
+.dark .hash-off-range {
+  color: #fb923c !important;
+}
+
+.hash-off-range-edge {
+  margin-left: 3px;
+  border-left: 3px solid #f97316;
+}
+
+/* The # menu: tags and descriptions in two columns, without cutting descriptions off */
+#root .suggest-widget .monaco-list-row > .contents > .main > .left {
+  flex: 0 0 13ch;
+}
+
+#root .suggest-widget .monaco-list-row > .contents > .main > .right {
+  flex: 1;
+  max-width: none;
 }
 
 /* Other people's cursors on the shared pad */
