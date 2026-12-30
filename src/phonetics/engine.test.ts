@@ -203,3 +203,24 @@ test('combined internal + multi-syllable mode detects per-slot 2-word vowel chai
   );
 });
 
+test('a #use-words line adds no lines, words, syllables or rhymes', () => {
+  const dict = buildParsedDictionary(SAMPLE_RAW_DICT);
+  const verse = 'Chasing the light\nInto the midnight';
+  const plain = analyzeLyrics(dict, verse);
+  const listed = analyzeLyrics(dict, `#use-words [satellite, tonight]\n${verse}`);
+
+  const { lineCount: _all, elapsedMs: _ms, ...counts } = plain.stats;
+  const { lineCount: _all2, elapsedMs: _ms2, ...listedCounts } = listed.stats;
+  assert.deepEqual(listedCounts, counts);
+  assert.deepEqual(listed.tokens.map((t) => [t.word, t.lineNumber]), [
+    ['Chasing', 2],
+    ['the', 2],
+    ['light', 2],
+    ['Into', 3],
+    ['the', 3],
+    ['midnight', 3],
+  ]);
+
+  // Other lines that start with # are ordinary lyrics
+  assert.equal(analyzeLyrics(dict, '# light').stats.wordCount, 1);
+});

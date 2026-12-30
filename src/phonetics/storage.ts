@@ -1,3 +1,4 @@
+import { isUseWordsLine } from '../freestyle/useWords';
 import { getRhymeColor } from './palette';
 import { spansOverlap } from './overrides';
 import type {
@@ -35,7 +36,7 @@ export function suggestWritingTitle(lyrics: string, existingCount = 0): string {
   for (const raw of lines) {
     const trimmed = raw.trim();
     if (!trimmed) continue;
-    if (/^\[[^\]]+\]$/.test(trimmed)) continue;
+    if (/^\[[^\]]+\]$/.test(trimmed) || isUseWordsLine(trimmed)) continue;
     const words = trimmed.split(/\s+/).slice(0, 5).join(' ');
     return words.length > 36 ? words.slice(0, 36).trimEnd() + '...' : words;
   }
@@ -281,7 +282,9 @@ export function renderHighlightedHtml(
   }
 
   const renderedLines = lines
-    .map((line, idx) => {
+    .flatMap((line, idx) => {
+      // Dropped here, not before, so the line numbers still match the highlights
+      if (isUseWordsLine(line)) return [];
       const lineNum = idx + 1;
       const highlights = (byLine.get(lineNum) ?? []).sort(
         (a, b) => a.startColumn - b.startColumn

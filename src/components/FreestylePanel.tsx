@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Check, ChevronDown, ChevronUp, Copy, Dices, Pause, Play, Shuffle, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Copy, Dices, ListPlus, Pause, Play, Shuffle, Sparkles } from 'lucide-react';
 import { copyText } from '../platform/clipboard';
 import {
   DROP_INTERVAL_OPTIONS,
@@ -38,7 +38,13 @@ const getNothing = () => null;
  * with optional timed word drops for practice sessions. While `shared` is set,
  * everyone on the shared pad sees the same prompt.
  */
-export function FreestylePanel({ shared }: { shared: SharedPromptStore | null }) {
+export function FreestylePanel({
+  shared,
+  onPutInPad,
+}: {
+  shared: SharedPromptStore | null;
+  onPutInPad: (words: string[]) => void;
+}) {
   const [open, setOpen] = useState(() => {
     try {
       return localStorage.getItem(OPEN_KEY) === '1';
@@ -218,6 +224,16 @@ export function FreestylePanel({ shared }: { shared: SharedPromptStore | null })
         <button type="button" onClick={() => deal()} className={buttonClass}>
           <Dices className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
           New words
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onPutInPad(words)}
+          className={buttonClass}
+          title="List these words at the top of your lyrics. They get crossed out as you use them."
+        >
+          <ListPlus className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+          Put in pad
         </button>
 
         <label className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">

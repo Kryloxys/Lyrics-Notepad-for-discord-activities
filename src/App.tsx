@@ -18,6 +18,7 @@ import {
 import { useKeyboardOpen } from './hooks/useKeyboardOpen';
 import { BeatPlayerBar } from './components/BeatPlayerBar';
 import { FreestylePanel } from './components/FreestylePanel';
+import { stripUseWords } from './freestyle/useWords';
 import { copyText } from './platform/clipboard';
 import { IN_DISCORD } from './discord/launch';
 import { AppFooter } from './components/AppFooter';
@@ -634,9 +635,11 @@ export default function App() {
     setLyrics(next);
   };
 
+  const lyricsToCopy = useMemo(() => stripUseWords(lyrics), [lyrics]);
+
   const handleCopyLyrics = async () => {
-    if (!lyrics.trim()) return;
-    if (!(await copyText(lyrics))) return;
+    if (!lyricsToCopy.trim()) return;
+    if (!(await copyText(lyricsToCopy))) return;
     setCopiedLyrics(true);
     window.setTimeout(() => setCopiedLyrics(false), 1600);
   };
@@ -975,7 +978,7 @@ export default function App() {
           <button
             type="button"
             onClick={handleCopyLyrics}
-            disabled={!lyrics.trim()}
+            disabled={!lyricsToCopy.trim()}
             aria-label="Copy lyrics"
             className="inline-flex items-center gap-1.5 px-3.5 max-[360px]:px-2 py-2 text-xs font-medium rounded-lg bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 hover:opacity-90 disabled:opacity-40 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
           >
@@ -1192,7 +1195,10 @@ export default function App() {
           {/* Hidden, not removed, so a beat keeps playing */}
           <div className="phone-tool hide-while-typing shrink-0">
             <BeatPlayerBar />
-            <FreestylePanel shared={sharedPad.session?.prompt ?? null} />
+            <FreestylePanel
+              shared={sharedPad.session?.prompt ?? null}
+              onPutInPad={(words) => editorRef.current?.setUseWords(words)}
+            />
           </div>
 
           <div className="flex-1 min-h-0 overflow-hidden flex flex-col">

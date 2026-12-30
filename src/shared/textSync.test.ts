@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as Y from 'yjs';
-import { applyLocalChanges, fromSharedSelection, remoteChanges, toSharedSelection } from './textSync';
+import {
+  applyLocalChanges,
+  caretPastList,
+  fromSharedSelection,
+  remoteChanges,
+  toSharedSelection,
+} from './textSync';
 import { cleanName, MAX_NAME_LENGTH, readGuestName, roomNameFor } from './room';
 
 function textWith(value: string) {
@@ -53,6 +59,17 @@ test('carets at the very start and end survive, and bad data is refused', () => 
   for (const bad of [null, 'x', {}, { anchor: 1, head: {} }]) {
     assert.equal(fromSharedSelection(text, bad), null);
   }
+});
+
+test('a caret where someone puts a #use-words list ends up after it', () => {
+  const insert = (rangeOffset: number, text: string) => ({ rangeOffset, rangeLength: 0, text });
+  const list = '#use-words [a, b]';
+  assert.equal(caretPastList(0, [insert(0, `${list}\n`)]), list.length + 1);
+  assert.equal(caretPastList(0, [insert(0, `${list}\nOne`)]), list.length + 1);
+  // Replacing the list a caret was on
+  assert.equal(caretPastList(4, [{ rangeOffset: 4, rangeLength: 9, text: '' }, insert(4, list)]), 4 + list.length);
+  assert.equal(caretPastList(3, [insert(0, `${list}\n`)]), 3);
+  assert.equal(caretPastList(0, [insert(0, 'Hello\n')]), 0);
 });
 
 test('undo only affects your own edits', () => {

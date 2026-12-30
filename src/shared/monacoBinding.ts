@@ -5,10 +5,12 @@ import { cursorColors } from './people';
 import { cleanName } from './room';
 import {
   applyLocalChanges,
+  caretPastList,
   fromSharedSelection,
   remoteChanges,
   toSharedSelection,
   type SharedSelection,
+  type TextChange,
 } from './textSync';
 
 /**
@@ -81,6 +83,16 @@ export function bindEditor(
     if (selection) awareness.setLocalStateField('selection', selection);
   };
 
+  const stepPastList = (changes: readonly TextChange[]) => {
+    const selection = editor.getSelection();
+    if (!selection?.isEmpty()) return;
+    const caret = model.getOffsetAt(selection.getPosition());
+    const next = caretPastList(caret, changes);
+    if (next === caret) return;
+    editor.setPosition(model.getPositionAt(next));
+    shareSelection();
+  };
+
   // --- Other people's cursors ---
   const highlights = editor.createDecorationsCollection([]);
   const carets = new Map<number, Caret>();
@@ -135,13 +147,15 @@ export function bindEditor(
 
   const onSharedText = (event: Y.YTextEvent) => {
     exclusively(() => {
-      for (const change of remoteChanges(event.delta)) {
+      const changes = remoteChanges(event.delta);
+      for (const change of changes) {
         const start = model.getPositionAt(change.rangeOffset);
         const end = model.getPositionAt(change.rangeOffset + change.rangeLength);
         model.applyEdits([{ range: monaco.Range.fromPositions(start, end), text: change.text }]);
       }
       matchSharedText();
       restoreSelection(selectionBefore);
+      stepPastList(changes);
     });
     drawPeople();
   };

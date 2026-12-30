@@ -1,3 +1,4 @@
+import { isUseWordsLine } from '../freestyle/useWords';
 import { getRhymeColor } from './palette';
 import type {
   HighlightSpan,
@@ -426,7 +427,7 @@ export function parseLyricSections(text: string): LyricSection[] {
         lastLine = lineNum;
         headerSpan = makeTrimmedLineSpan(lines, i);
         bodySpans = [];
-      } else {
+      } else if (!isUseWordsLine(line)) {
         const span = makeTrimmedLineSpan(lines, i);
         if (span) {
           if (bodySpans.length === 0 && !headerSpan) {
@@ -460,6 +461,7 @@ export function parseLyricSections(text: string): LyricSection[] {
   };
 
   for (let i = 0; i < lines.length; i++) {
+    if (isUseWordsLine(lines[i])) continue;
     const lineNum = i + 1;
     const span = makeTrimmedLineSpan(lines, i);
     if (span) {

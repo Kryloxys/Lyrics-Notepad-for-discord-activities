@@ -9,6 +9,7 @@ import {
   renderHighlightedHtml,
   renameSavedWriting,
   serializeWritingExport,
+  suggestWritingTitle,
   upsertSavedWriting,
 } from './storage';
 
@@ -103,4 +104,32 @@ test('portable JSON export/import round-trips highlights safely and HTML export 
   assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
   assert.ok(html.includes('<mark class="hl"'));
   assert.ok(html.includes('pale'));
+});
+
+test('a #use-words line is saved, but not used as a title or put in the HTML export', () => {
+  const lyrics = '#use-words [shadows, noodles]\nChasing pale shadows\nTracing old echoes';
+  assert.equal(suggestWritingTitle(lyrics), 'Chasing pale shadows');
+  assert.equal(suggestWritingTitle('#use-words [shadows]', 2), 'Untitled 3');
+
+  const draft = {
+    title: '',
+    lyrics,
+    mode: 'internal' as const,
+    filterStopwords: true,
+    autoHighlightsEnabled: false,
+    manualHighlights: [
+      { id: 'm1', lineNumber: 2, startColumn: 9, endColumn: 13, text: 'pale', colorIndex: 0 },
+    ],
+    suppressedHighlights: [],
+  };
+  const { saved } = upsertSavedWriting([], draft);
+  assert.equal(saved.lyrics, lyrics);
+
+  const dict = buildParsedDictionary(cmuRawDictionary);
+  const merged = applyHighlightOverrides(analyzeLyrics(dict, lyrics), saved.manualHighlights, [], false);
+  const html = renderHighlightedHtml(saved.title, lyrics, merged);
+  assert.ok(!html.includes('#use-words'));
+  assert.ok(!html.includes('noodles'));
+  assert.match(html, /<div class="line">Chasing <mark [^>]*>pale<\/mark> shadows<\/div>/);
+  assert.ok(html.includes('<div class="line">Tracing old echoes</div>'));
 });

@@ -8,6 +8,7 @@ import {
 import Editor, { loader, type OnMount } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor/editor/editor.api';
 import editorWorker from 'monaco-editor/editor/editor.worker?worker';
+import { placeUseWords, readUseWords } from '../freestyle/useWords';
 import type { TargetHighlightInput } from '../phonetics/overrides';
 import type { SharedSession } from '../shared/useSharedPad';
 import type {
@@ -30,6 +31,8 @@ loader.config({ monaco });
 export interface LyricMonacoHandle {
   revealRange: (lineNumber: number, startColumn: number, endColumn: number) => void;
   insertWord: (word: string) => void;
+  /** Writes the `#use-words` list, over the one that is there. */
+  setUseWords: (words: string[]) => void;
   focus: () => void;
 }
 
@@ -127,6 +130,7 @@ export const LyricMonacoEditor = forwardRef<
 ) {
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const decorationsRef = useRef<monaco.editor.IEditorDecorationsCollection | null>(null);
+  const useWordsDecorationsRef = useRef<monaco.editor.IEditorDecorationsCollection | null>(null);
   const trackerIdsRef = useRef<string[]>([]);
   const trackerMetaRef = useRef<
     Array<{
@@ -196,6 +200,22 @@ export const LyricMonacoEditor = forwardRef<
           forceMoveMarkers: true,
         },
       ]);
+      editor.focus();
+    },
+    setUseWords(words: string[]) {
+      const editor = editorRef.current;
+      const model = editor?.getModel();
+      if (!editor || !model) return;
+      const { lineNumber, endColumn, text } = placeUseWords(model.getValue(), words);
+      const range = new monaco.Range(lineNumber, 1, lineNumber, endColumn);
+      // Writing the same list again would only add an undo step that does nothing
+      if (model.getValueInRange(range) !== text) {
+        editor.pushUndoStop();
+        editor.executeEdits('cadence-use-words', [{ range, text, forceMoveMarkers: true }]);
+        editor.pushUndoStop();
+      }
+      // The list may be scrolled out of view. Typing scrolls back to the cursor.
+      editor.revealLineInCenterIfOutsideViewport(lineNumber, monaco.editor.ScrollType.Smooth);
       editor.focus();
     },
     focus() {
@@ -335,15 +355,36 @@ export const LyricMonacoEditor = forwardRef<
     trackerIdsRef.current = model.deltaDecorations(trackerIdsRef.current, decs);
   };
 
+  /** Red for the listed words still to use, crossed out for the used ones. */
+  const paintUseWords = (model: monaco.editor.ITextModel) => {
+    useWordsDecorationsRef.current?.set(
+      readUseWords(model.getValue()).map((word) => ({
+        range: new monaco.Range(
+          word.lineNumber,
+          word.startColumn,
+          word.lineNumber,
+          word.endColumn
+        ),
+        options: {
+          inlineClassName: word.used ? 'use-word-used' : 'use-word-unused',
+          stickiness:
+            monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
+        },
+      }))
+    );
+  };
+
   const handleMount: OnMount = (editor, monacoInstance) => {
     ensureCadenceThemes(monacoInstance);
     monacoInstance.editor.setTheme(theme === 'dark' ? 'cadence-dark' : 'cadence-light');
     editorRef.current = editor;
     setIsMounted(true);
     decorationsRef.current = editor.createDecorationsCollection([]);
+    useWordsDecorationsRef.current = editor.createDecorationsCollection([]);
 
     const model = editor.getModel();
     if (model) {
+      paintUseWords(model);
       syncTrackerDecorations(
         model,
         manualHighlightsRef.current,
@@ -369,6 +410,8 @@ export const LyricMonacoEditor = forwardRef<
     editor.onDidChangeModelContent(() => {
       const currentModel = editor.getModel();
       if (!currentModel) return;
+
+      paintUseWords(currentModel);
 
       if (trackerIdsRef.current.length > 0) {
         const nextManual: ManualHighlight[] = [];

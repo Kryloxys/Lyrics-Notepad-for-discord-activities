@@ -200,6 +200,30 @@
   color: #94a3b8 !important;
 }
 
+/* Words on a #use-words line: red until the lyrics have them, then crossed out */
+.use-word-unused {
+  border-radius: 5px;
+  padding: 2px 0;
+  background-color: rgba(220, 38, 38, 0.16);
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.16);
+  color: #991b1b !important;
+}
+
+.dark .use-word-unused {
+  background-color: rgba(239, 68, 68, 0.32);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.32);
+  color: #fecaca !important;
+}
+
+.use-word-used {
+  color: #64748b !important;
+  text-decoration: line-through;
+}
+
+.dark .use-word-used {
+  color: #94a3b8 !important;
+}
+
 /* Other people's cursors on the shared pad */
 .shared-color-0 { --shared-color: #0d9488; }
 .shared-color-1 { --shared-color: #c2410c; }

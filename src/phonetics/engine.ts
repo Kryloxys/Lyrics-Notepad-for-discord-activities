@@ -1,3 +1,4 @@
+import { isUseWordsLine } from '../freestyle/useWords';
 import type {
   AnalysisStats,
   LineAnalysis,
@@ -540,8 +541,8 @@ export function tokenizeLyrics(
     const line = lineTexts[lineIdx];
     const lineNumber = lineIdx + 1;
 
-    // Ignore section headers like [Chorus] or [Verse 1] for rhyme scoring
-    if (/^\s*\[[^\]]+\]\s*$/.test(line)) {
+    // Ignore section headers like [Chorus] or [Verse 1], and #use-words lists
+    if (/^\s*\[[^\]]+\]\s*$/.test(line) || isUseWordsLine(line)) {
       continue;
     }
 
