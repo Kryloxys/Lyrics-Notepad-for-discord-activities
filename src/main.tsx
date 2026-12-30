@@ -9,7 +9,7 @@ import {startDiscordActivity} from './discord/activity';
 import {registerServiceWorker} from './offline/registerServiceWorker';
 
 createRoot(document.getElementById('root')!).render(
-  __PREVIEW_BUILD__ ? (
+  __PREVIEW_BUILD__ || __VERCEL_BUILD__ ? (
     <>
       <App />
       <TestVersionLabel />

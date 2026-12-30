@@ -40,12 +40,14 @@ function readConfig(): SharedPadConfig | null {
     };
   }
 
-  // `bun run dev` only: open /?room=anything in two tabs to try a shared pad.
-  if (import.meta.env.DEV) {
+  // `bun run dev` and Vercel copies only: open /?room=anything in two tabs to try
+  // a shared pad. Discord's instance IDs start with "i-", so the prefixes keep these
+  // rooms apart from real ones.
+  if (import.meta.env.DEV || __VERCEL_BUILD__) {
     const room = params.get('room');
     const endpoint = directEndpoint();
     if (room && endpoint) {
-      return { endpoint, publishableKey, instanceId: `dev:${room}` };
+      return { endpoint, publishableKey, instanceId: `${__VERCEL_BUILD__ ? 'vercel' : 'dev'}:${room}` };
     }
   }
   return null;

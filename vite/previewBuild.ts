@@ -12,6 +12,14 @@ export function isPreviewBranch(branch: string | undefined): boolean {
   return Boolean(name) && name !== 'main';
 }
 
+/**
+ * Vercel sets VERCEL=1 while it builds. Its copies are for trying the app in a
+ * browser, so they all allow `/?room=name`, whatever the branch.
+ */
+export function isVercelBuild(vercel: string | undefined): boolean {
+  return vercel === '1';
+}
+
 /** Adds the Supabase project's WebSocket address to the page's allowed connections. */
 export function allowSupabase(headers: string, supabaseUrl: string | undefined): string {
   if (!supabaseUrl?.trim()) {
@@ -39,7 +47,13 @@ export function previewBuildPlugin(): Plugin {
 
     config(_, { command }) {
       isPreview = command === 'build' && isPreviewBranch(process.env.WORKERS_CI_BRANCH);
-      return { define: { __PREVIEW_BUILD__: JSON.stringify(isPreview) } };
+      const isVercel = command === 'build' && isVercelBuild(process.env.VERCEL);
+      return {
+        define: {
+          __PREVIEW_BUILD__: JSON.stringify(isPreview),
+          __VERCEL_BUILD__: JSON.stringify(isVercel),
+        },
+      };
     },
 
     configResolved(resolved) {

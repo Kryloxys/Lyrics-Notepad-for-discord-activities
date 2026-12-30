@@ -47,7 +47,10 @@ who disconnect are skipped, which can take about 30 seconds (`src/shared/turnQue
 2. In the Developer Portal, under Activities > URL Mappings, add the prefix `/supabase`
    with the target `<project-ref>.supabase.co`. Keep the `/` mapping.
 3. In Supabase, Realtime Settings must allow public channels.
-To try it without Discord, run the dev server and open `/?room=test` in two tabs.
+
+To try it without Discord, open `/?room=test` in two tabs, on the dev server or on the
+Vercel link. Any name works, and everyone who opens the same one can share a pad. Builds
+made by Vercel allow this and show a "Test version" label; the Cloudflare site does not.
 
 ## Hosting
 

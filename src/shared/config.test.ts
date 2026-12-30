@@ -3,20 +3,21 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { build, type Rolldown } from 'vite';
-import { allowSupabase, isPreviewBranch } from '../../vite/previewBuild';
+import { allowSupabase, isPreviewBranch, isVercelBuild } from '../../vite/previewBuild';
 
 const SUPABASE = 'https://project.supabase.co';
 const DISCORD = '?frame_id=a&instance_id=i-1&platform=desktop';
 const HEADERS = fs.readFileSync(path.resolve(import.meta.dirname, '../../public/_headers'), 'utf8');
 
 /** Builds config.ts the way Vite does for the given kind of build, then runs it at an address. */
-async function configFor(kind: 'live' | 'preview' | 'dev', search: string, url = SUPABASE) {
+async function configFor(kind: 'live' | 'preview' | 'vercel' | 'dev', search: string, url = SUPABASE) {
   const [output] = (await build({
     configFile: false,
     envFile: false,
     logLevel: 'silent',
     define: {
       __PREVIEW_BUILD__: String(kind === 'preview'),
+      __VERCEL_BUILD__: String(kind === 'vercel'),
       'import.meta.env.DEV': String(kind === 'dev'),
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(url),
       'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': '"key"',
@@ -56,7 +57,7 @@ test('a preview in Discord connects straight to Supabase', async () => {
   assert.deepEqual((await configFor('preview', DISCORD, `${SUPABASE}/`)).config, expected);
 });
 
-test('the website has no shared pad, live or preview', async () => {
+test('the website has no shared pad on Cloudflare, live or preview', async () => {
   assert.equal((await configFor('live', '?room=x')).config, null);
   assert.equal((await configFor('preview', '?room=x')).config, null);
 });
@@ -72,6 +73,32 @@ test('the dev server connects straight to Supabase for ?room=, and through the m
     (await configFor('dev', DISCORD)).config.endpoint,
     'wss://app.example/supabase/realtime/v1'
   );
+});
+
+test('a Vercel copy connects straight to Supabase for ?room=, in rooms of its own', async () => {
+  assert.deepEqual((await configFor('vercel', '?room=x')).config, {
+    endpoint: 'wss://project.supabase.co/realtime/v1',
+    publishableKey: 'key',
+    instanceId: 'vercel:x',
+  });
+  assert.equal((await configFor('vercel', '')).config, null);
+  assert.equal((await configFor('vercel', '?room=')).config, null);
+  // A room name cannot be made to look like one of Discord's instance IDs
+  assert.equal((await configFor('vercel', '?room=i-1')).config.instanceId, 'vercel:i-1');
+});
+
+test('a Vercel copy opened with Discord parameters behaves like the live app', async () => {
+  assert.deepEqual(
+    (await configFor('vercel', `${DISCORD}&room=x`)).config,
+    (await configFor('live', `${DISCORD}&room=x`)).config
+  );
+});
+
+test('only VERCEL=1 marks a Vercel build', () => {
+  assert.equal(isVercelBuild('1'), true);
+  assert.equal(isVercelBuild(''), false);
+  assert.equal(isVercelBuild('0'), false);
+  assert.equal(isVercelBuild(undefined), false);
 });
 
 test('only branches other than main are previews', () => {
